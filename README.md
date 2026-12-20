@@ -25,6 +25,3 @@ Food-Ease is a web-based, location-enabled food donation directory that connects
 - Project Management: Jira
 - Team Communication: Slack
 - Version Control: GitHub
-
-## Project Status
-Currently under development as part of the Software Requirements Engineering course.
