@@ -1,4 +1,6 @@
-# Donor guide
+# Food-Ease user guide
+
+## Donors
 
 1. Select **Join Food-Ease** and choose Donor if you need an account. Confirm your email if requested. **Log in** with the email and password for your Food-Ease donor account. My account displays the signed-in email and lets you edit your name, phone and area.
 2. **My listings** shows your donations and the totals by availability. Times appear in the time zone of your device.
