@@ -1,30 +1,30 @@
 # Food-Ease
 
-A food donation directory for connecting donors with people looking for food nearby. Diya Zubair and Nissa Haider are developing the food donation directory for SE282 Assignment 3.
+Food-Ease helps people share surplus food locally. Donors describe what they have and when it can be collected. Beneficiaries can check dietary details, compare pickup windows and find collection points on a map.
 
-[Donor guide](docs/guide.md) · [Tests](docs/testing.md) · [Figma](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) · [Shared Jira board](https://nissabhaider.atlassian.net/jira/software/projects/KAN/list)
+[Explore the Figma prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) · [User guide](docs/guide.md) · [Test results](docs/testing.md) · [Jira board](https://nissabhaider.atlassian.net/jira/software/projects/KAN/list)
 
-## Current implementation
+## How a donation reaches the directory
 
-| Screen | What the donor can do | Database operation |
-| --- | --- | --- |
-| My listings | View personal listings, counts and pickup windows, toggle availability, confirm deletion | SELECT, UPDATE, DELETE |
-| Create a food listing | Enter quantity, unit, dietary information, pickup, dates and storage instructions | INSERT |
-| Edit food listing | Retrieve the selected record and save validated changes | SELECT, UPDATE |
+| Role | What you can do |
+| --- | --- |
+| Donor | Create a listing with a quantity, pickup window and optional map pin. Edit your listing, change availability or delete it. |
+| Administrator | Check listing details, approve a donation or record a reason for flagging, restricting or removing it. |
+| Beneficiary | Search by food name, area, category or dietary information. Open a listing to see storage instructions and pickup details. |
 
-| Account | Register as donor or beneficiary, log in, edit contact details and log out | Supabase Auth and profiles |
-| Discovery | Search approved donations, filter by category, area and diet, open details and interactive map markers | SELECT under beneficiary policy |
-| Moderation | Review, approve, flag, restrict and remove listings, monitor decisions | UPDATE with a version check |
+**Availability and approval are separate.** A bakery can mark six loaves available for pickup from 4 to 6 pm. The listing appears in search once an administrator approves it. If the bakery marks the loaves unavailable at 5 pm, the listing drops out of search. Otherwise, it disappears at 6 pm.
 
-The Vite app uses HTML, CSS, JavaScript and Leaflet with OpenStreetMap tiles. Supabase Auth handles sign-in. PostgreSQL controls access through row-level security. Profile information is private to the account. The first successful sign-in stores registration details in the profile. Existing accounts without details complete a profile before continuing.
+Changing the quantity, location or other approved details sends the listing back for review. Toggling availability alone preserves approval.
 
-New listings start pending. Only approved, available donations with a future collection end appear in discovery. Editing approved details returns a listing to review. Switching availability alone preserves approval. A removed record stays in the donor and moderator views until the donor deletes it. Review decisions store the latest state, not a separate history.
+Food-Ease is a directory. It does not reserve food, arrange delivery or independently verify food safety. Only donations with coordinates appear as map pins.
 
-The homepage and dashboard use real database records when signed in. The app does not arrange transport, reserve meals, automatically geocode text addresses or verify food safety. Map pins are optional. Diet and location filters match text. Administrators see donor IDs instead of private contact information.
+## Run locally
 
-## Run in PowerShell
+Use Git, Node.js 24 and a Supabase project. The commands below use Windows PowerShell.
 
-For a new contributor with Git and Node.js 24 installed, start with these commands. Existing contributors can update a clean main branch with git pull --ff-only origin main.
+### 1. Get the code
+
+For a new checkout, run the following commands. If you already have the project, open its folder and run just `npm.cmd ci`.
 
 ```powershell
 git clone https://github.com/diyazubair/Food-Ease-System.git
@@ -32,27 +32,47 @@ Set-Location Food-Ease-System
 npm.cmd ci
 ```
 
-1. The shared project already has the [schema](supabase/schema.sql). Run [schema.sql](supabase/schema.sql) then [community.sql](supabase/community.sql) once in the SQL Editor of a **new, empty** Supabase project.
-2. Register via Join Food-Ease. Follow email confirmation if enabled. Use separate accounts for each role. The project operator should configure the Supabase Auth site URL for the intended host.
-3. Copy .env.example to .env.local if missing. Fill in the project URL and publishable key from Supabase. Vite includes VITE_ variables in browser assets. Keep privileged keys and passwords out of this file and Git.
-4. Run the development server and open the Local URL it prints.
+### 2. Connect Supabase
+
+The shared Food-Ease database is already configured. For a **new, empty project**, run [schema.sql](supabase/schema.sql) followed by [community.sql](supabase/community.sql) once in the Supabase SQL Editor.
+
+Create the local settings file if it is missing.
+
+```powershell
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+```
+
+In `.env.local`, set `VITE_SUPABASE_URL` to the project URL and `VITE_SUPABASE_PUBLISHABLE_KEY` to the `sb_publishable_` key shown in Supabase. See [the template](.env.example) for the format. Vite exposes these values in the browser. Keep database passwords and privileged keys out of the frontend and Git.
+
+### 3. Start the app
 
 ```powershell
 npm.cmd run dev
 ```
 
-Restart after environment changes. For a production check, run npm.cmd run build and then npm.cmd run preview. The dist folder contains the built app. A Git push alone does not deploy it.
+Open the **Local** URL printed by Vite. Choose **Join Food-Ease**, register as a donor or beneficiary and confirm your email if prompted. Restart Vite after changing the environment file.
 
-## Shared project shortcut
+<details>
+<summary>Set up an administrator for a new project</summary>
 
-On Windows, after updating main, run .\start.ps1 from PowerShell. It prompts for the shared project publishable key only if .env.local is missing, installs locked dependencies and starts Vite. The manual steps above also work.
+Use a dedicated account. Register and sign in once to create its profile. The project owner can then match the user ID under **Authentication → Users** to the exact `id` in **Table Editor → profiles**. Set only that row’s `role` to `admin`, then sign out and back in. Administrator access is unavailable through self-registration.
 
-## Administrator setup
+</details>
 
-Use a dedicated email account and finish registration and sign-in. The project owner must match its exact Authentication user UUID with the id in public.profiles and change only that row's role to admin using the Supabase Table Editor. Sign out and sign back in. Never give a browser a privileged key. Use test data and public meeting points only.
+## How it works
 
-## Viva walkthrough
+- **HTML, CSS and JavaScript** provide the interface. Vite serves the app locally and builds it for production.
+- **Supabase Auth** handles sign-in. PostgreSQL stores profiles and donations. Row-level security checks ownership, account role and listing visibility.
+- **Leaflet** displays donor-selected pickup pins on OpenStreetMap tiles. Location searches match the typed pickup area.
 
-Create a test donation, refresh, edit its quantity, change its status and compare the counters. Cancel deletion once, then confirm it. Explain how the same database row is read and changed by ID, why a second donor cannot access it, and how database constraints complement the form checks.
+## Testing
 
-Then approve a test listing as moderator. Find the approved listing as a beneficiary, check its map pin and verify that restriction hides it on refresh.
+The production build, Chromium workflow tests with simulated API responses and isolated PostgreSQL policy tests passed. Live sign-in, persistence across accounts and cross-browser checks remain open. See the [test record](docs/testing.md) for coverage and reproduction steps.
+
+To preview a production build locally, run `npm.cmd run build` followed by `npm.cmd run preview`.
+
+## Team
+
+**Diya Zubair** and **Nissa Haider**
+
+University of Management and Technology · SE282 Software Requirement Engineering
