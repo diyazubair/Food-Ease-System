@@ -1,3 +1,4 @@
+import {account,directory,clearMap,picker} from './community.js'
 import { createClient } from '@supabase/supabase-js'
 
 const $ = selector => document.querySelector(selector)
@@ -5,7 +6,7 @@ const form = $('#listing')
 const dialog = $('dialog')
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-let client, user, revision = 0, busy = false, notice = ''
+let expiryTimer, client, user, revision = 0, busy = false, notice = ''
 const dates = ['collection_start','collection_end','prepared_at','best_before']
 
 function message(text = '', error = false) {
@@ -51,12 +52,13 @@ function promptUser(title, body, callback) {
 }
 
 function renderRows(rows) {
-  const count = rows.filter(item => item.available).length
+  const active = r=>r.available && r.review!=='removed' && Date.parse(r.collection_end)>Date.now()
+  const count = rows.filter(active).length
   $('#stats').replaceChildren()
   for (const [title,value,caption] of [
-    ['Total listings',rows.length,'Your published donations'],
-    ['Available',count,'Marked available'],
-    ['Unavailable',rows.length-count,'Marked unavailable']
+    ['Total listings',rows.length,'All your donations'],
+    ['Available',count,'Active pickup windows and future offers'],
+    ['Unavailable',rows.length-count,'Includes expired and removed']
   ]) {
     const card = element('article','','card')
     card.append(element('p',title),element('strong',value),element('small',caption))
@@ -74,7 +76,7 @@ function renderRows(rows) {
     const slot = tr.insertCell()
     slot.dataset.label = 'Pickup'
     slot.textContent = format.formatRange(new Date(row.collection_start),new Date(row.collection_end))
-    tr.insertCell().append(element('span',row.available?'Available':'Unavailable',row.available?'badge':'badge off'))
+    tr.insertCell().append(element('span',active(row)?'Available':'Unavailable',active(row)?'badge':'badge off'))
     const actions = element('div','','actions')
     tr.insertCell().append(actions)
     const button = (text,fn,cls) => {
@@ -84,9 +86,12 @@ function renderRows(rows) {
       actions.append(btn)
       return btn
     }
+    tr.cells[3].append(element('small',row.review),element('small',row.reason||''))
+    if(row.review!=='removed'){
     button('Edit',()=>location.hash='edit/'+row.id)
-    button('Status',()=>save(row.id,{available:!row.available},'Availability updated.')).title =
+    button('Status',()=>!row.available && Date.parse(row.collection_end)<=Date.now()?message('Edit the expired pickup window first.',true):save(row.id,{available:!row.available},'Availability updated.')).title =
       row.available?'Mark unavailable':'Mark available'
+    }
     button('Delete',()=>promptUser('Delete '+row.food_name+'?',details(row)+'. This action cannot be undone.',
       ()=>save(row.id,null,'Listing deleted.')),'danger')
   }
@@ -98,19 +103,58 @@ function own() {
 
 async function route() {
   const token = ++revision
+  clearTimeout(expiryTimer)
+  clearMap()
+  $('#community').replaceChildren()
   dialog.close()
   for (const section of document.querySelectorAll('section')) section.hidden = true
   $('#links').hidden = !user
   window.scrollTo(0,0)
+  $('#guest').hidden=!!user
+  const context={user,client,route,message,result,element,format}
   if (!user) {
     message()
-    $('#login').hidden = false
+    account(context)
     return
   }
   const hash = location.hash
   const edit = hash.startsWith('#edit/')
   message('Loading listings…')
   try {
+    const profiles=client.from('profiles')
+    let profile=result(await profiles.select('*').eq('id',user.id).maybeSingle())
+    if(token!==revision) return
+    if(!profile){
+      const {role,full_name,phone,location:area}=user.user_metadata||{}
+      if(['donor','beneficiary'].includes(role)&&full_name&&phone&&area){
+        const created=await profiles.insert({role,full_name,phone,location:area}).select('*').single()
+        if(token!==revision) return
+        profile=created.data
+      }
+    }
+    const role=profile?.role
+    $('#start').textContent=role==='admin'?'Moderation':role==='beneficiary'?'Browse donations':'My listings'
+    if(!profile||hash==='#account'){
+      message()
+      account({...context,profile})
+      return
+    }
+    if(role!=='donor'){
+      const rows=[]
+      while(true){
+        const page=result(await client.from('donations').select('*').order('created_at',{ascending:false}).order('id').range(rows.length,rows.length+199))
+        if(token!==revision) return
+        rows.push(...page)
+        if(page.length<200) break
+      }
+      message()
+      if(role==='beneficiary' && rows.length){
+        const next=Math.min(...rows.map(r=>Date.parse(r.collection_end)))
+        expiryTimer=setTimeout(route,Math.min(2147483647,Math.max(1500,next-Date.now()+100)))
+      }
+      directory({...context,profile,rows})
+      return
+    }
     if (edit || hash === '#new') {
       const row = edit ? result(await own().eq('id',hash.slice(6)).single()) : null
       if (token !== revision) return
@@ -122,6 +166,7 @@ async function route() {
         const value = row[input.name]
         input.value = dates.includes(input.name) && value ? local(value) : value ?? ''
       }
+      picker(form)
       form.dataset.id = row?.id || ''
       $('#editor h1').textContent = edit?'Edit food listing':'Create a food listing'
       $('#editor p').textContent = edit?'Make changes to your donation details or availability.':'Share accurate details so beneficiaries know what is available and when to collect it.'
@@ -135,6 +180,8 @@ async function route() {
         rows.push(...page)
         if (page.length < 200) break
       }
+      const ends=rows.map(r=>Date.parse(r.collection_end)).filter(t=>t>Date.now())
+      if(ends.length) expiryTimer=setTimeout(route,Math.min(2147483647,Math.min(...ends)-Date.now()+100))
       renderRows(rows)
       $('#dashboard').hidden = false
     }
@@ -181,16 +228,19 @@ form.onsubmit = event => {
     values[name] = values[name].trim()
     if (!values[name] && form.elements[name].required) form.elements[name].setCustomValidity('Enter a value.')
   }
+  for(const key of ['latitude','longitude']) values[key]=values[key]===''?null:Number(values[key])
+  if((values.latitude===null)!==(values.longitude===null)) form.elements.latitude.setCustomValidity('Enter both coordinates or leave both blank.')
   values.available = values.available === 'true'
   values.quantity = Number(values.quantity)
   for (const name of dates) values[name] = values[name] ? new Date(values[name]).toISOString() : null
+  if(values.available && Date.parse(values.collection_end)<=Date.now()) form.elements.collection_end.setCustomValidity('Choose a future pickup end or mark the listing unavailable.')
   const {collection_start:start,collection_end:end,prepared_at,best_before} = values
   if (end <= start) form.elements.collection_end.setCustomValidity('Collection must end after it starts.')
   if (prepared_at && prepared_at > start) form.elements.prepared_at.setCustomValidity('Prepare the donation before pickup starts.')
   if (best_before && best_before < end) form.elements.best_before.setCustomValidity('Best before must cover the collection window.')
   if (!form.reportValidity()) return
   const id = form.dataset.id
-  save(id,values,id?'Changes saved.':'Donation published.')
+  save(id,values,id?'Changes saved.':'Donation submitted for review.')
 }
 
 $('#signin').onsubmit = async event => {
@@ -210,7 +260,7 @@ $('#logout').onclick = async () => {
   const {error} = await client.auth.signOut({scope:'local'})
   if (error) message('Log out failed. Please try again.',true)
 }
-$('#account').onclick = () => promptUser('My account',user.email)
+$('#account').onclick = () => (location.hash='account')
 
 if (!url || !key?.startsWith('sb_publishable_') || key.includes('REPLACE_ME')) {
   message('Set the Supabase URL and publishable key in .env.local, then restart Vite.',true)
@@ -226,7 +276,7 @@ if (!url || !key?.startsWith('sb_publishable_') || key.includes('REPLACE_ME')) {
       $('#title').textContent = $('dialog p').textContent = ''
       form.reset()
       notice = ''
-      history.replaceState(null,'',location.pathname)
+      if(event==='SIGNED_OUT') history.replaceState(null,'',location.pathname+'#login')
     }
     setTimeout(route,0)
   })

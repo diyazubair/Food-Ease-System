@@ -80,3 +80,27 @@ dialog::backdrop {background:#142b2566}
   button,.button,.primary {padding-inline:14px}
   input,select,textarea {font-size:16px}
 }
+#guest {display:flex; gap:18px; align-items:center}
+.hero,.cards {display:grid; gap:18px; margin:20px 0 32px}
+.hero {grid-template-columns:1.15fr 1fr; align-items:center; margin:55px 0}
+.hero h1 {font-size:clamp(36px,4.4vw,62px); line-height:1.1; color:#10523a; letter-spacing:-1.5px}
+.hero p,.hero li {margin:18px 0; font-size:17px}
+.cards {grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.cards article>* {margin:6px 0}
+.cards article a {display:block; text-align:center; margin-top:18px}
+.stack {display:grid; gap:12px; max-width:620px; margin:22px auto}
+.stack .stack {margin:0; width:100%}
+.stack,.cards,td {overflow-wrap:anywhere}
+.stack>p {white-space:pre-line}
+#filters .actions {align-self:end}
+#counts:empty {display:none}
+#counts b {text-transform:capitalize}
+.map,#picker {height:340px; border-radius:12px; margin:14px 0; isolation:isolate}
+.stack>* {min-width:0}
+.stack {grid-template-columns:minmax(0,1fr)}
+summary {color:#176b4d; cursor:pointer; font-weight:600; padding:10px 0}
+@media(max-width:760px){
+.hero {grid-template-columns:1fr; margin:10px 0}
+#links {flex-wrap:wrap}
+#guest {width:100%; justify-content:space-between}
+}

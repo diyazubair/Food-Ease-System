@@ -8,7 +8,7 @@ const assert = require('node:assert/strict')
     page.setDefaultTimeout(3500)
     const errors = []
     page.on('pageerror',e=>errors.push(e.message))
-    let row
+    let role="donor",row
     await page.route('https://**',route=>route.abort())
     await page.route('https://fonts.**',r=>r.abort())
     await page.route('https://test.supabase.co/**',async r=>{
@@ -20,6 +20,8 @@ const assert = require('node:assert/strict')
         if(req.postDataJSON().password==='invalid') return send({message:'Invalid credentials'},400)
         return send({access_token:'mock',refresh_token:'mock',expires_in:3600,token_type:'bearer',user:{id:'1',email:'test@example.org'}})
       }
+      if(url.pathname.endsWith('/profiles')) return send({role,id:'1'})
+      if(url.pathname.endsWith('/signup')) return send({id:'2',email:'test@example.org'})
       if(url.pathname.endsWith('/logout')) return r.fulfill({status:204})
       if(method==='GET') return send(url.searchParams.has('id')?row:row?[row]:[])
       if(method==='DELETE') row=null
@@ -27,10 +29,18 @@ const assert = require('node:assert/strict')
       return send({id:'123'})
     })
     await page.goto(process.env.TEST_URL || 'http://localhost:4173')
-    const fill=(name,v)=>page.fill('[name="'+name+'"]',v)
+    const fill=(name,v)=>page.fill(':visible[name="'+name+'"]',v)
     const click=s=>page.click(s)
     const shown=s=>page.waitForSelector(s)
     const fits=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await click('text=Find food')
+    await shown('#profile')
+    assert.equal(await page.inputValue('#profile select'),'beneficiary')
+    for(const [field,value] of Object.entries({full_name:'Demo User',phone:'03000000000',location:'Lahore',email:'test@example.org',password:'test-only',confirm:'test-only'})) await page.fill('#profile [name='+field+']',value)
+    await click('#profile button')
+    await shown('#message')
+    await click('#guest a[href="#login"]')
+    await shown('#signin')
     await fill('email','test@example.org')
     await fill('password','invalid')
     await click('#signin button')
@@ -73,6 +83,34 @@ const assert = require('node:assert/strict')
     assert.equal(row,null)
     await click('#logout')
     await shown('#signin')
+    row={id:'456',food_name:'Dates',pickup_location:'Lahore',quantity:1,quantity_unit:'box',available:true,review:'approved',category:'Fruit',latitude:31.52,longitude:74.35,collection_start:'2030-01-01T09:00Z',collection_end:'2030-01-01T10:00Z'}
+    for(role of ['beneficiary','admin']){
+      await fill('email','test@example.org')
+      await fill('password','fixture')
+      await click('#signin button')
+      await shown('#results article')
+      await page.fill('#filters [name=food_name]','missing')
+      await shown('text=No matching donations.')
+      await click('text=Clear filters')
+      await shown('#results article')
+      if(role==='beneficiary'){
+        await click('text=View map')
+        await shown('#map path')
+        await click('#map path')
+        await shown('.leaflet-popup')
+      }
+      await click('#results a')
+      await shown('article.stack')
+      if(role==='admin'){
+        await page.selectOption('select[name=review]','flagged')
+        await page.fill('textarea[name=reason]','Check pickup')
+        await click('text=Save review')
+        await shown('#results article')
+        assert.equal(row.review,'flagged')
+      }
+      await click('#logout')
+      await shown('#signin')
+    }
     assert.deepEqual(errors,[])
     console.log('PASS login, dashboard, validation, CRUD, refresh, status, cancellation, widths, logout')
   } finally {await browser.close()}

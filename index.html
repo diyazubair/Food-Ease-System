@@ -9,17 +9,18 @@
 </head>
 <body>
 <header><nav><a class="brand" href="#list">Food-Ease</a>
-  <div id="links" hidden><a href="#list">My listings</a><button id="account">My account</button><button id="logout">Log out</button></div>
-</nav></header>
+  <div id="links" hidden><a id="start" href="#list">My listings</a><button id="account">My account</button><button id="logout">Log out</button></div>
+<div id="guest" hidden><a href="#login">Log in</a> <a class="primary button" href="#join">Join Food-Ease</a></div></nav></header>
 <main>
   <div id="message" role="status" hidden></div>
+  <section id="community" hidden></section>
   <section id="login" class="login" hidden>
     <div class="welcome"><h1>Welcome back.</h1>Your next meal or meaningful donation is just a few steps away.</div>
     <form class="card" id="signin">
-      <h2>Log in to Food-Ease</h2><p>Use your donor account details.</p>
+      <h2>Log in to Food-Ease</h2><p>Use the account details you registered with.</p>
       <label>Email address<input type="email" name="email" autocomplete="username" required></label>
       <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
-      <button class="primary">Log in as donor</button>
+      <button class="primary">Log in</button> <a href="#join">Create an account</a>
     </form>
   </section>
   <section id="dashboard" hidden>
@@ -53,6 +54,11 @@
         <label>Collection ends *<input type="datetime-local" name="collection_end" required></label>
         <label>Prepared at<input type="datetime-local" name="prepared_at"></label>
         <label>Best before<input type="datetime-local" name="best_before"></label>
+        <details class="wide"><summary>Pickup map · choose a public meeting point</summary>
+          <p>Click the map or enter coordinates. Approved listings share this pin and the pickup text with beneficiaries.</p>
+          <div id="picker"></div>
+          <div class="split"><label>Latitude<input name="latitude" type="number" min="-90" max="90" step="any"></label><label>Longitude<input name="longitude" type="number" min="-180" max="180" step="any"></label></div>
+        </details>
         <label class="wide">Description and storage instructions<textarea rows="3" name="description" placeholder="Describe the food, storage and relevant allergens."></textarea></label>
         <div class="wide actions"><button class="primary"></button><a class="button" href="#list">Cancel</a></div>
       </form>
@@ -61,7 +67,7 @@
         <label><input type="checkbox"> Storage and collection instructions are accurate.</label>
         <label><input type="checkbox"> Allergy and dietary information is clearly stated.</label>
         <label><input type="checkbox"> Pickup window allows safe collection.</label>
-        <div class="note"><b>Required fields</b><br>Complete all fields marked *. Times use your device’s time zone.</div>
+        <div class="note"><b>Required fields</b><br>Complete all fields marked *. Times use your device’s time zone. New and revised listings require review.</div>
       </aside>
     </div>
   </section>
