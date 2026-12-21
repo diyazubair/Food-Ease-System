@@ -1,187 +1,75 @@
 # Food-Ease
 
-![HTML5](docs/badges/html.svg) ![CSS3](docs/badges/css.svg) ![JavaScript](docs/badges/js.svg) ![Vite](docs/badges/vite.svg) ![Supabase](docs/badges/supabase.svg) ![PostgreSQL](docs/badges/postgres.svg) ![Leaflet](docs/badges/leaflet.svg)
+**A community food donation directory for sharing surplus food and finding local pickup points.**
 
-**Share surplus food. Find a pickup nearby.**
+Donors publish quantities and pickup details, administrators review each listing, and beneficiaries search for suitable food by name, area, category or dietary information.
 
-Food-Ease is a local food donation directory. Donors post what they can share, administrators review the details, and beneficiaries can see where and when to collect an approved donation.
+[Interactive prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) · [User guide](docs/guide.md) · [Run locally](#run-locally) · [Architecture](docs/development.md#architecture) · [Test results](docs/testing.md)
 
-[Explore the Figma prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) · [User guide](docs/guide.md) · [Test results](docs/testing.md) · [Project history](#project-history)
+## From donation to pickup
 
-[![Food-Ease home page with Donate food and Find food options](docs/screenshots/home.png)](docs/screenshots/home.png)
+A bakery offers **six loaves for collection between 4 pm and 6 pm**. Here’s how the same listing appears to each role.
 
-## Screenshots
+| Step | Action | Result |
+| --- | --- | --- |
+| 1 · Offer | The donor enters the quantity, allergens, pickup window and meeting point. | The donor sees a pending listing in **My listings**. |
+| 2 · Review | An administrator checks the details and approves the listing. | Beneficiaries can find the offer, even before 4 pm. |
+| 3 · Discover | A beneficiary searches for bread in the area. | They can check the collection time and open the pickup pin if the donor added one. |
+| 4 · Close | The donor marks the bread unavailable at 5 pm. | The offer disappears from search. If the donor takes no action, it disappears at 6 pm. |
 
-These screenshots show the application running in Chromium with fictional donations. Select any image to open it at full size.
+### Why availability and approval are separate
 
-| My listings | Create a food listing |
-|:---:|:---:|
-| [![Donor dashboard with four listings, quantities, pickup windows and availability](docs/screenshots/listings.png)](docs/screenshots/listings.png) | [![Donation form for six boxes of fruit with pickup details and a checklist](docs/screenshots/create.png)](docs/screenshots/create.png) |
-| **Find food near you** | **Review donations** |
-| [![Beneficiary search filters and three available donations](docs/screenshots/discover.png)](docs/screenshots/discover.png) | [![Administrator view with pending, flagged and approved listings](docs/screenshots/moderation.png)](docs/screenshots/moderation.png) |
+A donor knows whether food is still available. An administrator decides whether the listing meets the directory’s rules. **Both conditions must hold, and the collection deadline must still be in the future.** PostgreSQL applies all three checks when a beneficiary requests listings.
 
-## Features
+If the bakery edits the quantity from six loaves to four, the revised details return to review. Switching availability off and back on preserves approval. This lets donors pause an offer without asking an administrator to review unchanged details.
 
-| Screen | What you can do |
-| --- | --- |
-| Account | Register as a donor or beneficiary, sign in, edit your name, phone and area, and sign out. |
-| My listings | Track availability, edit a donation, mark it unavailable or confirm deletion. |
-| Create and edit | Enter quantity and unit, dietary information, pickup location, collection times, preparation details and storage instructions. Add an optional map pin. |
-| Browse donations | Combine food name, pickup area, category and dietary filters. Clear filters to see all eligible offers. |
-| Pickup details | Check the collection window in your device’s time zone. Select a map marker to open its listing, or open the address in Google Maps. |
-| Moderation | Approve a listing, keep it pending, or record a reason for flagging, restricting or removing it. Review flagged listings separately. |
+Food-Ease provides collection information. It does not reserve portions, arrange delivery or independently verify food safety.
 
-### When does a listing appear in search?
+## Features and implementation
 
-**Availability** is the donor’s decision. **Approval** is the administrator’s decision. A beneficiary sees a donation only when it is approved, marked available and the pickup window has not ended.
+| Capability | How it works | Implementation |
+| --- | --- | --- |
+| Account access | Donors and beneficiaries register, sign in and update their contact details. Only a project operator can assign the administrator role. | [Accounts](src/community.js) |
+| Create and read | The listing form saves a donation. The dashboard retrieves the donor’s own records and calculates availability totals. | [Forms](index.html) · [Dashboard](src/main.js) |
+| Update and delete | Editing loads the saved values. Donors can change availability or confirm permanent deletion. Cancelling leaves the record intact. | [Listing actions](src/main.js) |
+| Search and maps | Beneficiaries combine text filters, inspect pickup details and open map markers. Listings without coordinates remain searchable. | [Discovery and maps](src/community.js) |
+| Moderation | Administrators can approve, flag, restrict or remove listings. A version check prevents a review from overwriting a newer edit. | [Review interface](src/community.js) · [Database rules](supabase/community.sql) |
 
-For example, a bakery offers six loaves for pickup from 4 to 6 pm. People can find the listing before 4 pm once it is approved. If the donor marks it unavailable at 5 pm, it leaves search early. Otherwise, it leaves at 6 pm.
+## Architecture and data integrity
 
-| Change | What happens |
-| --- | --- |
-| Publish a donation | It starts as pending and stays out of search. |
-| Edit approved details | The listing returns to pending for another review. |
-| Toggle availability only | The review decision stays the same. |
-| Flag or restrict | The listing stays out of search. The donor can see the reason. |
-| Remove as administrator | The listing cannot be republished. The record remains visible to the donor and administrator. |
-| Delete as donor | Confirmation permanently deletes the record. Cancelling keeps it. |
+The browser runs **HTML, CSS and JavaScript** built with **Vite**. **Supabase Auth** manages sessions. **PostgreSQL** stores profiles and donations, and its row-level security policies control which records each account can read or change. **Leaflet** displays pickup pins over OpenStreetMap tiles.
 
-Food-Ease helps people find collection information. It does not reserve portions, arrange transport or independently verify food safety. Address searches match text. Only listings with coordinates have map markers.
+- **Ownership** — [The donation schema](supabase/schema.sql) assigns each listing to the signed-in user. A second donor cannot edit it by opening the same URL.
+- **Validation** — The form gives immediate feedback. Database constraints also reject zero or negative quantities, reversed pickup windows and best-before times earlier than the collection deadline.
 
-## Architecture
+[Explore the architecture, permissions and source files →](docs/development.md#architecture)
 
-```mermaid
-flowchart TD
-    A[Donor] --> UI[Food-Ease web app]
-    B[Beneficiary] --> UI
-    C[Administrator] --> UI
-    UI --> Auth[Supabase Auth]
-    UI --> API[Supabase Data API]
-    API --> DB[(PostgreSQL with row-level security)]
-    UI --> Map[Leaflet map]
-    Map --> Tiles[OpenStreetMap tiles]
-```
+## Run locally
 
-Vite builds the HTML, CSS and JavaScript frontend. Supabase Auth manages sessions. PostgreSQL checks the signed-in account’s permissions whenever the app requests data.
-
-### Data and permissions
-
-| Data | Access rules |
-| --- | --- |
-| `profiles` | Users can read their own profile and edit contact details. Registration allows donor and beneficiary roles. Users cannot promote themselves to administrator. |
-| `donations` | Donors manage their own listings. Beneficiaries can read eligible offers. Administrators can review all listings and change moderation decisions. |
-
-The database rejects nonpositive quantities, reversed collection windows and a best-before time earlier than the pickup deadline. A review includes the version the administrator opened. If the donor edits the listing during review, the administrator must reload before saving a decision.
-
-<details>
-<summary><strong>Source map</strong></summary>
-
-| File | Responsibility |
-| --- | --- |
-| [index.html](index.html) | Navigation, login, listing forms and confirmation dialog |
-| [src/main.js](src/main.js) | Sessions, routing, dashboard, validation and donation CRUD |
-| [src/community.js](src/community.js) | Registration, profiles, discovery, maps and moderation |
-| [src/style.css](src/style.css) | Responsive layouts, typography and controls |
-| [supabase/schema.sql](supabase/schema.sql) | Donation table, validation constraints and ownership policies |
-| [supabase/community.sql](supabase/community.sql) | Profiles, roles, coordinates, review states and access rules |
-| [tests/browser.cjs](tests/browser.cjs) | Chromium workflow checks with simulated API responses |
-| [tests/database.cjs](tests/database.cjs) | Isolated PostgreSQL constraint and permission checks |
-
-</details>
-
-## Local setup
-
-Use Git, Node.js 24, npm and a Supabase project. The commands below use Windows PowerShell.
-
-### 1. Install dependencies
-
-Open the repository folder in your terminal. For a fresh copy, use **Code → HTTPS** on GitHub and clone the repository first.
+With Node.js 24 and npm installed, open PowerShell in the repository folder.
 
 ```powershell
 npm.cmd ci
 if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
-### 2. Configure Supabase
-
-The shared database is already configured. For a **new, empty database**, run [schema.sql](supabase/schema.sql) first and [community.sql](supabase/community.sql) second in the Supabase SQL Editor. Run each file once.
-
-Replace the placeholders in `.env.local` with the project URL and publishable key.
-
-```dotenv
-VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_REPLACE_ME
-```
-
-Vite includes these values in the browser build. Use only the publishable key here. Keep database passwords and privileged keys out of the frontend and Git.
-
-### 3. Launch the application
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`. Use the project’s publishable key only. For a new Supabase project, [initialize the database](docs/development.md#local-setup) before starting the app.
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open the **Local** URL printed by Vite. Select **Join Food-Ease**, choose a role, and confirm your email if prompted. Restart Vite after editing the environment file.
+Open the **Local** URL printed by Vite. Choose **Join Food-Ease** to register or **Log in** to use an existing account.
 
-<details>
-<summary><strong>Configure a dedicated administrator account</strong></summary>
+## Verification
 
-1. Register a separate account and sign in once to create its profile.
-2. In Supabase, the project owner finds the account under **Authentication → Users** and copies its user ID.
-3. In **Table Editor → profiles**, match that exact ID and change only its `role` to `admin`.
-4. Sign out and back in. The moderation dashboard should open.
-
-</details>
-
-<details>
-<summary><strong>Build and preview locally</strong></summary>
-
-```powershell
-npm.cmd run build
-npm.cmd run preview
-```
-
-Vite writes the production files to `dist/`. Preview serves that build locally. For a hosted installation, configure the Supabase Auth site URL for the deployed address.
-
-</details>
-
-## Testing
-
-| Check | Result | Evidence |
+| Check | Result | What it establishes |
 | --- | --- | --- |
-| Production build | Passed | Vite generated the browser assets. |
-| Browser workflows | Passed with simulated responses | Registration submission, login, donor CRUD, validation, search, filter reset, map popup and flagging in Chromium. |
-| Responsive layout | Passed at tested widths | No horizontal overflow on the dashboard at 360 and 1280 px or the creation form at 360 px. |
-| Database rules | Passed in isolated PostgreSQL | Ownership, anonymous access denial, role protection, review visibility, quantity and date checks. |
-| Shared Supabase configuration | Verified | Row-level security enabled on both tables, with seven donation policies and three profile policies. |
+| Production build | Passed | Vite generated the application bundle. |
+| [Chromium workflows](tests/browser.cjs) | Passed with simulated API responses | Registration, login, donation CRUD, validation, search, map interaction and flagging work against the test fixtures. |
+| [Database policies](tests/database.cjs) | Passed in isolated PostgreSQL | The database enforces ownership, role restrictions, approval visibility and input constraints. |
+| Shared Supabase database | Configuration verified | Row-level security is enabled on both tables. |
 
-**Still to verify** — Live email confirmation, cross-account persistence, the complete approval workflow, real map tiles and browser compatibility. See [testing instructions and results](docs/testing.md) for the commands and test conditions.
+Live email confirmation, persistence across accounts and cross-browser compatibility still need verification. The [test record](docs/testing.md) includes reproduction commands and remaining checks.
 
-<details>
-<summary><strong>Try a complete donation workflow</strong></summary>
-
-Use a separate test project, fictional pickup details and separate accounts for each role. Refresh after changing accounts or moderation decisions.
-
-| Step | Action | Expected result |
-| --- | --- | --- |
-| 1 | As a donor, offer six loaves with a future pickup window and a pin. | The dashboard shows a pending listing. |
-| 2 | Search for the loaves as a beneficiary. | The pending listing is hidden. |
-| 3 | Approve it as an administrator. | Search and the map show the offer. |
-| 4 | Edit the quantity to four as the donor. | The change persists and the offer returns to pending. |
-| 5 | Approve it again, then switch availability off and on. | Visibility follows the switch while approval remains intact. |
-| 6 | As a second donor, open the original edit link. | The other donor’s details remain inaccessible. |
-| 7 | Flag the donation with a reason, then restrict it. | The listing stays hidden and the donor sees the reason. |
-| 8 | As the original donor, cancel deletion, then confirm it. | Cancellation keeps the row. Confirmation removes it. |
-
-</details>
-
-## Project history
-
-| Commit | Milestone |
-| --- | --- |
-| `62bcee5` | Initialized the Vite development environment. |
-| `abb16e8` | Added the donation schema, ownership policies and environment template. |
-| `ef496b4` | Implemented the donor dashboard, forms and confirmed deletion. |
-| `d9b1e2c` | Added user documentation and repeatable browser and database checks. |
-| `755c16d` | Introduced role-based access and moderation rules. |
-| `244c9af` | Added registration, account management, search, maps and administrator review. |
+[Walk through the complete scenario with three roles →](docs/development.md#walkthrough)
