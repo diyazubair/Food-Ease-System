@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Food-Ease</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+<header><nav><a class="brand" href="#list">Food-Ease</a>
+  <div id="links" hidden><a href="#list">My listings</a><button id="account">My account</button><button id="logout">Log out</button></div>
+</nav></header>
+<main>
+  <div id="message" role="status" hidden></div>
+  <section id="login" class="login" hidden>
+    <div class="welcome"><h1>Welcome back.</h1>Your next meal or meaningful donation is just a few steps away.</div>
+    <form class="card" id="signin">
+      <h2>Log in to Food-Ease</h2><p>Use your donor account details.</p>
+      <label>Email address<input type="email" name="email" autocomplete="username" required></label>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="primary">Log in as donor</button>
+    </form>
+  </section>
+  <section id="dashboard" hidden>
+    <div class="top"><div><h1>My donation listings</h1><p>Create, update and manage your food donations.</p></div>
+    <a class="primary button" href="#new">+ Add food listing</a></div>
+    <div id="stats"></div>
+    <div class="card">
+      <table><thead><tr><th>Food listing</th><th>Quantity</th><th>Pickup window</th><th>Availability</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="empty">No donations yet. Add your first food listing to get started.</p>
+    </div>
+  </section>
+  <section id="editor" hidden>
+    <a href="#list">← Back to my listings</a>
+    <h1></h1><p></p>
+    <div class="layout">
+      <form id="listing" class="card">
+        <label>Food name *<input name="food_name" maxlength="120" required placeholder="Fresh fruit packs"></label>
+        <label>Food category *<input name="category" list="categories" maxlength="80" required placeholder="Fresh produce"></label>
+        <datalist id="categories"><option>Fresh produce</option><option>Bakery</option><option>Prepared meals</option><option>Packaged food</option></datalist>
+        <div class="split">
+          <label>Quantity *<input name="quantity" type="number" required min="1" max="2147483647" step="1" placeholder="6"></label>
+          <label>Unit *<input name="quantity_unit" list="units" maxlength="30" required value="portions"></label>
+          <datalist id="units"><option>portions</option><option>boxes</option><option>loaves</option><option>kg</option></datalist>
+        </div>
+        <label>Dietary information<input name="dietary_info" placeholder="Vegan"></label>
+        <label>Pickup location *<input name="pickup_location" maxlength="200" required placeholder="Garden Town, Lahore"></label>
+        <label>Availability *<select name="available"><option value="true">Available</option><option value="false">Unavailable</option></select></label>
+        <label>Collection starts *<input type="datetime-local" name="collection_start" required></label>
+        <label>Collection ends *<input type="datetime-local" name="collection_end" required></label>
+        <label>Prepared at<input type="datetime-local" name="prepared_at"></label>
+        <label>Best before<input type="datetime-local" name="best_before"></label>
+        <label class="wide">Description and storage instructions<textarea rows="3" name="description" placeholder="Describe the food, storage and relevant allergens."></textarea></label>
+        <div class="wide actions"><button class="primary"></button><a class="button" href="#list">Cancel</a></div>
+      </form>
+      <aside class="card"><h2>Safe donation checklist</h2>
+        <label><input type="checkbox"> Food is fresh and suitable for consumption.</label>
+        <label><input type="checkbox"> Storage and collection instructions are accurate.</label>
+        <label><input type="checkbox"> Allergy and dietary information is clearly stated.</label>
+        <label><input type="checkbox"> Pickup window allows safe collection.</label>
+        <div class="note"><b>Required fields</b><br>Complete all fields marked *. Times use your device’s time zone.</div>
+      </aside>
+    </div>
+  </section>
+</main>
+<dialog aria-labelledby="title">
+  <form method="dialog"><h2 id="title"></h2><p></p><div class="actions"><button value="confirm" class="danger">Delete listing</button><button autofocus value="cancel">Cancel</button></div></form>
+</dialog>
+</body></html>

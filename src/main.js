@@ -1,0 +1,233 @@
+import { createClient } from '@supabase/supabase-js'
+
+const $ = selector => document.querySelector(selector)
+const form = $('#listing')
+const dialog = $('dialog')
+const url = import.meta.env.VITE_SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+let client, user, revision = 0, busy = false, notice = ''
+const dates = ['collection_start','collection_end','prepared_at','best_before']
+
+function message(text = '', error = false) {
+  const box = $('#message')
+  box.hidden = !text
+  box.textContent = text
+  box.classList.toggle('error', error)
+  if (error) box.scrollIntoView({block:'center'})
+}
+
+function element(tag, text, cls = '') {
+  const node = document.createElement(tag)
+  node.textContent = text
+  node.className = cls
+  return node
+}
+
+function result({data,error}) {
+  if (error) throw error
+  return data
+}
+
+function local(value) {
+  const date = new Date(value)
+  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
+}
+const format = new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
+
+function details(row) {
+  return `${row.quantity} ${row.quantity_unit} · ${row.pickup_location}`
+}
+
+function promptUser(title, body, callback) {
+  $('#title').textContent = title
+  $('dialog p').textContent = body
+  $('dialog .danger').hidden = !callback
+  $('dialog [autofocus]').textContent = callback ? 'Cancel' : 'Close'
+  dialog.returnValue = ''
+  dialog.onclose = () => {
+    if (dialog.returnValue === 'confirm') callback?.()
+  }
+  dialog.showModal()
+}
+
+function renderRows(rows) {
+  const count = rows.filter(item => item.available).length
+  $('#stats').replaceChildren()
+  for (const [title,value,caption] of [
+    ['Total listings',rows.length,'Your published donations'],
+    ['Available',count,'Marked available'],
+    ['Unavailable',rows.length-count,'Marked unavailable']
+  ]) {
+    const card = element('article','','card')
+    card.append(element('p',title),element('strong',value),element('small',caption))
+    $('#stats').append(card)
+  }
+  $('table').hidden = !rows.length
+  $('#empty').hidden = !!rows.length
+  $('tbody').replaceChildren()
+  for (const row of rows) {
+    const tr = $('tbody').insertRow()
+    tr.insertCell().append(element('b',row.food_name),element('small',row.category+' • '+row.pickup_location))
+    const quantity = tr.insertCell()
+    quantity.dataset.label = 'Quantity'
+    quantity.textContent = row.quantity+' '+row.quantity_unit
+    const slot = tr.insertCell()
+    slot.dataset.label = 'Pickup'
+    slot.textContent = format.formatRange(new Date(row.collection_start),new Date(row.collection_end))
+    tr.insertCell().append(element('span',row.available?'Available':'Unavailable',row.available?'badge':'badge off'))
+    const actions = element('div','','actions')
+    tr.insertCell().append(actions)
+    const button = (text,fn,cls) => {
+      const btn = element('button',text,cls)
+      btn.onclick = fn
+      btn.setAttribute('aria-label',text+' · '+row.food_name)
+      actions.append(btn)
+      return btn
+    }
+    button('Edit',()=>location.hash='edit/'+row.id)
+    button('Status',()=>save(row.id,{available:!row.available},'Availability updated.')).title =
+      row.available?'Mark unavailable':'Mark available'
+    button('Delete',()=>promptUser('Delete '+row.food_name+'?',details(row)+'. This action cannot be undone.',
+      ()=>save(row.id,null,'Listing deleted.')),'danger')
+  }
+}
+
+function own() {
+  return client.from('donations').select('*').eq('donor_id',user.id)
+}
+
+async function route() {
+  const token = ++revision
+  dialog.close()
+  for (const section of document.querySelectorAll('section')) section.hidden = true
+  $('#links').hidden = !user
+  window.scrollTo(0,0)
+  if (!user) {
+    message()
+    $('#login').hidden = false
+    return
+  }
+  const hash = location.hash
+  const edit = hash.startsWith('#edit/')
+  message('Loading listings…')
+  try {
+    if (edit || hash === '#new') {
+      const row = edit ? result(await own().eq('id',hash.slice(6)).single()) : null
+      if (token !== revision) return
+      form.reset()
+      document.querySelectorAll('aside input').forEach(input=>input.checked=false)
+      for (const input of form.elements) {
+        input.setCustomValidity('')
+        if (!row || !input.name) continue
+        const value = row[input.name]
+        input.value = dates.includes(input.name) && value ? local(value) : value ?? ''
+      }
+      form.dataset.id = row?.id || ''
+      $('#editor h1').textContent = edit?'Edit food listing':'Create a food listing'
+      $('#editor p').textContent = edit?'Make changes to your donation details or availability.':'Share accurate details so beneficiaries know what is available and when to collect it.'
+      $('#listing button').textContent = edit?'Save changes':'Publish donation'
+      $('#editor').hidden = false
+    } else {
+      const rows = []
+      while (true) {
+        const page = result(await own().order('created_at',{ascending:false}).order('id').range(rows.length,rows.length+199))
+        if (token !== revision) return
+        rows.push(...page)
+        if (page.length < 200) break
+      }
+      renderRows(rows)
+      $('#dashboard').hidden = false
+    }
+    message(notice)
+    notice = ''
+  } catch {
+    if (token !== revision) return
+    message('Could not load the requested listings. Check your connection or return to My listings. ',true)
+    const retry = element('button','Retry')
+    retry.onclick = route
+    $('#message').append(retry)
+  }
+}
+
+async function save(id,values,success) {
+  if (busy || !user) return
+  busy = true
+  const token = revision
+  document.querySelectorAll('main button').forEach(btn=>btn.disabled=true)
+  try {
+    const table = client.from('donations')
+    const request = !id ? table.insert(values) :
+      (values ? table.update(values) : table.delete()).eq('id',id).eq('donor_id',user.id)
+    result(await request.select('id').single())
+    if (token !== revision) return
+    notice = success
+    if (location.hash === '#list') await route()
+    else location.hash = 'list'
+  } catch {
+    if (token === revision) message('Change could not be confirmed. Check your connection and refresh My listings before retrying.',true)
+  } finally {
+    busy = false
+    document.querySelectorAll('main button').forEach(btn=>btn.disabled=false)
+  }
+}
+
+form.oninput = () => {
+  for (const input of form.elements) input.setCustomValidity('')
+}
+form.onsubmit = event => {
+  event.preventDefault()
+  const values = Object.fromEntries(new FormData(form))
+  for (const name in values) {
+    values[name] = values[name].trim()
+    if (!values[name] && form.elements[name].required) form.elements[name].setCustomValidity('Enter a value.')
+  }
+  values.available = values.available === 'true'
+  values.quantity = Number(values.quantity)
+  for (const name of dates) values[name] = values[name] ? new Date(values[name]).toISOString() : null
+  const {collection_start:start,collection_end:end,prepared_at,best_before} = values
+  if (end <= start) form.elements.collection_end.setCustomValidity('Collection must end after it starts.')
+  if (prepared_at && prepared_at > start) form.elements.prepared_at.setCustomValidity('Prepare the donation before pickup starts.')
+  if (best_before && best_before < end) form.elements.best_before.setCustomValidity('Best before must cover the collection window.')
+  if (!form.reportValidity()) return
+  const id = form.dataset.id
+  save(id,values,id?'Changes saved.':'Donation published.')
+}
+
+$('#signin').onsubmit = async event => {
+  event.preventDefault()
+  const login = event.target
+  $('#signin button').disabled = true
+  try {
+    result(await client.auth.signInWithPassword(Object.fromEntries(new FormData(login))))
+    login.reset()
+  } catch {
+    message('Could not log in. Check your email, password and connection.',true)
+  } finally {
+    $('#signin button').disabled = false
+  }
+}
+$('#logout').onclick = async () => {
+  const {error} = await client.auth.signOut({scope:'local'})
+  if (error) message('Log out failed. Please try again.',true)
+}
+$('#account').onclick = () => promptUser('My account',user.email)
+
+if (!url || !key?.startsWith('sb_publishable_') || key.includes('REPLACE_ME')) {
+  message('Set the Supabase URL and publishable key in .env.local, then restart Vite.',true)
+} else {
+  client = createClient(url,key)
+  window.onhashchange = route
+  client.auth.onAuthStateChange((event,session) => {
+    if (event !== 'INITIAL_SESSION' && user?.id === session?.user.id) return
+    user = session?.user
+    if (!user) {
+      $('tbody').replaceChildren()
+      $('#stats').replaceChildren()
+      $('#title').textContent = $('dialog p').textContent = ''
+      form.reset()
+      notice = ''
+      history.replaceState(null,'',location.pathname)
+    }
+    setTimeout(route,0)
+  })
+}
