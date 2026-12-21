@@ -12,150 +12,171 @@
 
 ---
 
-## Project overview
+Food-Ease helps households, restaurants, caterers and event organizers share surplus food with people who can collect it locally. Donors keep a single offer up to date. Individuals, volunteers and organizations can compare **quantity, dietary information, pickup location and collection time** before travelling.
 
-Food-Ease is a web application that connects households, restaurants, caterers and event organizers with people and organizations looking for surplus food in their area.
+The directory addresses a problem with time-sensitive donations. An offer can still be circulating after the food has been collected, the quantity has changed or the pickup window has closed. Food-Ease checks the donor’s availability setting, the administrator’s decision and the collection deadline whenever a beneficiary requests listings.
 
-A donation announcement can go out of date quickly. The quantity may change, the pickup point may move, or the food may already have been collected. When updates are scattered across messages, someone can travel to a collection point with information that was accurate hours earlier.
+**Scope** · Food-Ease supports discovery and pickup planning. It does not reserve portions, assign volunteers or arrange transport. A listing review covers the information the donor provides. It cannot independently verify the condition of the food.
 
-Food-Ease gives each offer a single listing. The donor maintains its details, an administrator reviews it, and beneficiaries see the offers that are still eligible for collection. The directory answers three practical questions.
+## Features
 
-| Question | Information available before travelling |
+The four functional areas in the Software Requirements Specification are account management (AM), donation listings (FL), search and browsing (SB), and food safety and moderation (FS). The screens below connect those requirements to the working application.
+
+| Screen | Who uses it | What it supports |
+| :--- | :--- | :--- |
+| **Join Food-Ease** | Donors and beneficiaries | Register with a name, email address, phone number and location. Choose a donor or beneficiary account. |
+| **Log in** | All roles | Sign in with email and password and open the workspace associated with the account. |
+| **My account** | All roles | View the registered email and role. Update the name, phone number and location. |
+| **My listings** | Donors | Compare total, available and unavailable offers. Check review decisions, pause an offer or confirm deletion. |
+| **Create a food listing** | Donors | Specify food, quantity, unit, dietary notes, pickup location, collection window and storage instructions. Add an optional map pin. |
+| **Edit food listing** | Donors | Open the saved details, correct individual fields and save the same listing without creating a duplicate. |
+| **Find food near you** | Beneficiaries | Combine food name, area, category and dietary filters. Clear filters to restore eligible results. |
+| **Donation details** | Beneficiaries | Compare quantities, review preparation and best-before information, and check collection instructions. |
+| **Map view** | Beneficiaries | Select a pickup marker, inspect the offer and open the location in Google Maps. |
+| **Food safety and compliance** | Administrators | Compare pending, flagged and approved counts. Inspect a listing and record a decision. |
+| **Flagged listings** | Administrators | Review concerns, restrict visibility or remove a listing from discovery. |
+
+On smaller screens, the donor table becomes a stack of individual records and the listing form switches to one column. Collection times appear in the viewer’s local time zone.
+
+## Donation lifecycle
+
+Each listing carries two independent settings. The donor controls **availability**. The administrator controls **approval**. The collection deadline determines when an otherwise eligible offer expires.
+
+| Event | Effect on the listing | What beneficiaries see |
+| :--- | :--- | :--- |
+| First submission | The database assigns the donor and sets the review state to pending. | Hidden until approved |
+| Approval | The administrator accepts the current details. | Visible if available and before the deadline |
+| Temporary pause | The donor switches availability off. Approval stays intact. | Hidden until resumed |
+| Change to approved details | A change to quantity, location or other listing details returns the offer to review. | Hidden until approved again |
+| End of collection window | The record remains on the donor dashboard. | Excluded automatically |
+| Flag or restriction | The administrator records a reason visible to the donor. | Hidden until a new decision permits discovery |
+| Administrative removal | The record remains available for review but cannot be republished. | Permanently excluded |
+| Donor deletion | After confirmation, the database deletes the record. | No listing remains |
+
+### Dashboard counts and search results
+
+The dashboard and the directory answer different questions. A donor needs to know how many offers are still available. A beneficiary needs to know which offers they can act on.
+
+| Measure | Rule |
 | :--- | :--- |
-| **Is the food suitable?** | Food category, quantity and unit, dietary notes, allergens and storage instructions supplied by the donor |
-| **Can I collect it in time?** | Collection start and end, with optional preparation and best-before times |
-| **Where do I go?** | Written pickup location, an optional map pin and a link to open the location in Google Maps |
+| Total listings | All saved listings belonging to the current donor |
+| Available | Marked available, collection deadline in the future and review state other than removed |
+| Unavailable | Total listings minus available listings |
+| Discoverable | Approved, marked available and before the collection deadline |
+| Mapped | Discoverable, matching the active filters and containing both latitude and longitude |
 
-Food-Ease covers discovery and pickup planning. It does not reserve portions, assign drivers or manage physical distribution. Administrators review the information provided by donors. They cannot independently verify the condition of the food.
+An offer awaiting approval can count as **available** on the donor dashboard while remaining absent from search. An approved offer can appear before pickup begins, giving beneficiaries time to plan.
 
-## Functional modules
+### Search and location
 
-The Software Requirements Specification (SRS) groups the application into four areas. The identifiers below correspond to the original user stories.
+Text filters match partial words without regard to capitalization. Every active filter must match the same listing. Entering a location searches the written pickup area. The application does not estimate distance from the beneficiary.
 
-### Account management · AM-01 to AM-05
+The donor can supply a pickup pin for a particular entrance or meeting point. Offers without coordinates remain searchable in list view. Selecting a marker opens the corresponding offer, so the map and the details screen refer to the same record.
 
-Donors and beneficiaries register with their name, phone number, email address and location. After sign-in, the application loads the account profile and opens the workspace associated with its role. An account without a complete profile must supply the missing details before continuing.
-
-**My account** displays the signed-in email and allows changes to the name, phone number and location. Individuals, volunteers and NGOs use the beneficiary workspace to search for donations. Administrator access requires a separate assignment by the project operator.
-
-### Donation management · FL-01 to FL-05
-
-The donor workspace connects three screens to the same set of records. A donor can manage an offer throughout its lifetime without publishing a second copy whenever something changes.
-
-| Screen | Donor interaction | Database operation |
-| :--- | :--- | :--- |
-| **Create a food listing** | Enter food and collection details, choose availability and submit the offer for review. | **Create** · Insert a listing tied to the signed-in donor. |
-| **My listings** | Compare total, available and unavailable offers. Inspect the quantity, pickup window and review decision for each one. | **Read** · Retrieve the donor’s records and calculate dashboard totals. |
-| **Edit food listing** | Open a prefilled form, correct a detail and save the change. | **Update** · Modify the selected record while preserving its identity and ownership. |
-| **My listings → Status** | Pause or resume an offer without reopening the full form. | **Update** · Change availability independently of the review decision. |
-| **My listings → Delete** | Check the selected food, quantity and location before confirming. Cancelling keeps the listing intact. | **Delete** · Permanently remove the confirmed record. |
-
-**Why the dashboard count can differ from search results.** The donor’s available count includes offers marked available whose collection deadline is still ahead and which have not been removed. An offer awaiting review can therefore count as available to the donor while remaining hidden from beneficiaries.
-
-### Search and discovery · SB-01 to SB-05
-
-The beneficiary workspace supports two ways to compare eligible donations.
-
-- **List view** shows food names, categories, quantities, dietary information, pickup locations and collection windows. Opening a result reveals storage and preparation details.
-- **Map view** places a marker at each supplied coordinate pair. Selecting a marker opens a summary with a link to the corresponding donation. An offer without coordinates stays in the results list.
-
-Food name, location, category and dietary filters work together. A result must match every active filter. Matching ignores letter case and accepts partial text. Location search uses the written pickup area, so results are not ranked by distance.
-
-The search interface reports how many offers match and shows an explicit empty state when none do. Clearing the filters restores the eligible offers in the current view.
-
-### Administration and moderation · FS-01 to FS-05
-
-The moderation dashboard shows counts for pending, flagged and approved listings. They can filter the queue by review status and inspect food details, pickup times, preparation information, dietary notes and storage instructions before deciding whether an offer belongs in the directory.
-
-| Review state | Meaning | Visible to beneficiaries |
-| :--- | :--- | :--- |
-| Pending | A new offer or a revision awaits review. | No |
-| Approved | An administrator has accepted the current details. | Only while available and before the deadline |
-| Flagged | A concern needs attention. The donor can see the reason. | No |
-| Restricted | An administrator has withheld the offer until a later decision. | No |
-| Removed | The record remains available for review but cannot be republished. | No |
-
-Flagging, restriction and removal require a reason. Administrative removal preserves the record until the donor deletes it. The application retains the latest decision and reason. It does not keep a separate review history.
-
-## How the directory decides what to show
-
-Three independent conditions determine whether a beneficiary can retrieve a listing. The review decision belongs to the administrator, the availability switch belongs to the donor, and the collection deadline comes from the saved pickup window.
+## Architecture
 
 ```mermaid
 flowchart TD
-    A[Beneficiary requests donations] --> B{Approved?}
-    B -->|Yes| C{Marked available?}
-    C -->|Yes| D{Pickup deadline still ahead?}
-    D -->|Yes| E[Include in search results]
-    B -->|No| F[Exclude from results]
-    C -->|No| F
-    D -->|No| F
-    E --> G{Pickup coordinates supplied?}
-    G -->|Yes| H[List and map]
-    G -->|No| I[List only]
+    A[Donor workspace] --> D[Food-Ease web application]
+    B[Beneficiary directory] --> D
+    C[Moderation dashboard] --> D
+    D -->|Sign-in and sessions| E[Supabase Auth]
+    D -->|Read and write listings| F[Supabase Data API]
+    F --> G[(PostgreSQL)]
+    D -->|Pickup markers| H[Leaflet]
+    H --> I[OpenStreetMap tiles]
 ```
 
-An approved offer can appear **before pickup begins** so people have time to plan. When the collection window ends, the offer drops out of discovery without requiring the donor to delete it. It remains on the donor’s dashboard.
+Vite builds the HTML, CSS and JavaScript application. Supabase Auth identifies the signed-in account. PostgreSQL applies row-level security to determine what that account can read or change.
 
-### What happens when details change?
+The application retrieves permitted listings in batches of up to 200. It then filters the loaded records in the browser, so typing a search term does not require a database request for every keystroke. The initial load still depends on the number of eligible records.
 
-**Pausing an offer** preserves its approval. A donor can temporarily hide a listing and resume within the existing collection window.
+### Source map
 
-**Revising an approved offer** returns it to pending review. This matters when an edit changes information a beneficiary may rely on, such as the pickup address, available quantity or allergen notes.
-
-**Editing during a review** requires an additional safeguard. Each saved update increments the listing’s version number. An administrator submits a decision against the version they opened. If the donor has since changed the offer, the versions no longer match. The application asks the administrator to refresh and review the latest details.
-
-## Technical architecture
-
-Food-Ease runs as a browser application built with HTML, CSS, JavaScript and Vite. Supabase provides authentication and PostgreSQL storage. Leaflet displays pickup markers over OpenStreetMap tiles.
-
-| Component | Responsibility |
+| Location | Responsibility |
 | :--- | :--- |
-| `index.html` and `src/style.css` | Shared navigation, forms, confirmation dialog and responsive layouts |
-| `src/main.js` | Session handling, role-based navigation, donor dashboard, form validation and database operations |
-| `src/community.js` | Registration, profiles, beneficiary search, map interactions and moderation |
-| `supabase/schema.sql` | Donation records, ownership policies and core validation constraints |
-| `supabase/community.sql` | Account roles, map coordinates, discovery permissions, moderation rules and version checks |
+| `index.html` | Navigation, sign-in form, donor screens and confirmation dialog |
+| `src/style.css` | Layout, typography, form controls and responsive behavior |
+| `src/main.js` | Session handling, workspace selection, donor CRUD, dashboard totals and expiry refresh |
+| `src/community.js` | Registration, profile editing, search, maps and moderation |
+| `supabase/schema.sql` | Donation fields, ownership rules and collection constraints |
+| `supabase/community.sql` | Profiles, role permissions, map coordinates, review states and version checks |
+| `tests/browser.cjs` | Browser workflows with simulated API responses |
+| `tests/database.cjs` | Isolated PostgreSQL tests for permissions and data integrity |
 
-### Data model and permissions
+## Database and access control
 
-Supabase Auth maintains sign-in identities. The application uses two public tables.
+Supabase Auth maintains account identities. Two application tables hold the data associated with those identities.
 
-- **Profiles** associate an authentication ID with a role, name, phone number and location. Users can read their own profile and update contact details. They cannot promote themselves to administrator.
-- **Donations** associate each offer with its donor. A single donor can own many listings. Each listing contains its food details, collection window, location, availability, review decision and version.
+| Table | Key fields | Purpose |
+| :--- | :--- | :--- |
+| `profiles` | `id`, `role`, `full_name`, `phone`, `location` | Associates an account with its workspace and editable contact details. |
+| `donations` | `id`, `donor_id`, `available`, `collection_end`, `review`, `version` | Stores each offer’s food, pickup and review details. One donor can own multiple offers. |
 
-PostgreSQL enforces row-level security on both tables. A donor who knows another listing’s ID still cannot use it to change that record. A beneficiary can retrieve only eligible offers. Administrators can change moderation decisions without rewriting donor-supplied information.
+### Role permissions
 
-The application retrieves permitted listings in batches of up to 200 and applies search filters in the browser. Typing a new filter does not require a fresh database request for every keystroke. The initial load still depends on how many records the account can access.
+| Action | Donor | Beneficiary | Administrator |
+| :--- | :---: | :---: | :---: |
+| View and edit personal contact details | Own profile | Own profile | Own profile |
+| Read donation records | Own listings | Eligible offers | All listings |
+| Submit donations | Yes | No | No |
+| Edit details or change availability | Own listings unless removed | No | No |
+| Approve, flag, restrict or remove | No | No | Yes |
+| Permanently delete a donation record | Own listings | No | No |
+| Assign administrator access through the app | No | No | No |
 
-### Validation and recovery
+The project operator assigns administrator access separately. The database checks ownership even when someone opens a listing directly by ID. The moderation interface displays the donor identifier without exposing the donor’s private profile.
 
-The form provides feedback before submission. Database constraints enforce the core rules again when saving.
+### Protecting a review from concurrent edits
 
-| Input | Rule |
+Each update increments the donation’s `version`. When an administrator saves a decision, the application matches both the listing ID and the version originally displayed. If the donor edited the record in the meantime, the update no longer matches. The administrator must reload the revised listing before deciding.
+
+The database also limits which fields each role can change. A donor cannot approve their own submission. An administrator cannot rewrite the food description or quantity while recording a decision. The record stores the latest decision and reason. It does not contain a full audit history.
+
+## Validation and reliability
+
+| Input | Enforced rule |
 | :--- | :--- |
-| Food name, category, unit and pickup location | Required text cannot consist only of whitespace. |
-| Quantity | Must be a positive whole number. |
+| Food name, category, unit and pickup location | Required values cannot consist only of whitespace. |
+| Quantity | A positive whole number with a separate unit, such as portions, boxes or loaves. |
 | Collection window | The end must be later than the start. |
-| Preparation time | If provided, it must be at or before the start of collection. |
-| Best-before time | If provided, it must cover the entire pickup window. |
-| Map coordinates | Latitude and longitude must be supplied together and fall within valid geographic ranges. |
+| Preparation time | When supplied, preparation must occur at or before pickup begins. |
+| Best-before time | When supplied, it must cover the entire collection window. |
+| Pickup coordinates | Latitude and longitude must be supplied together and remain within geographic bounds. |
+| Moderation reason | Flagging, restricting or removing an offer requires an explanation. |
 
-If a request fails while saving, the application distinguishes an unconfirmed change from a successful save. It prompts the donor to refresh **My listings** before retrying, reducing the chance of submitting a duplicate. Retrieval failures provide a retry option.
+The form identifies invalid entries before submission. PostgreSQL enforces the core constraints again when saving. If a network interruption leaves a change unconfirmed, the interface asks the donor to refresh their listings before retrying. This helps avoid duplicate submissions.
 
-On smaller screens, listing rows stack vertically and forms collapse to a single column. The interface displays collection times in the viewer’s local time zone.
+## Verification
 
-## Implementation evidence
+Browser tests check what users see. Database tests exercise the same access rules directly, including actions the interface does not offer.
 
-The production build passed. Automated Chromium tests used simulated API responses to exercise registration, login, listing management, search, map markers and moderation. Separate PostgreSQL tests exercised donor isolation, blocked role changes, approval visibility and invalid records. The shared database has row-level security enabled on both application tables.
-
-These checks cover specific parts of the system. Live cross-account behavior and compatibility across Chrome, Edge and Firefox require separate checks. The SRS sets targets of three seconds or less for 95% of searches and 99% monthly availability excluding scheduled maintenance. Neither target has been measured. The test record documents the conditions and coverage of each check.
-
-## Project documentation
-
-| Resource | Purpose |
+| Area | Evidence |
 | :--- | :--- |
-| [Interactive prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) | Compare the original desktop and mobile designs with the implemented workflows. |
-| [User guide](docs/guide.md) | Find instructions for donors, beneficiaries and administrators. |
-| [Developer guide](docs/development.md) | Review the architecture diagram, local setup, database configuration and project history. |
-| [Test record](docs/testing.md) | Inspect the verification results, reproduce the isolated checks and review remaining live tests. |
+| Production build | Vite generated the application bundle successfully. |
+| Browser workflows | Chromium tests passed with simulated API responses for registration, login, donation CRUD, search, filter reset, marker selection and flagging. |
+| Responsive layout | Width checks found no horizontal overflow on the dashboard at 360 and 1280 pixels or the creation form at 360 pixels. |
+| Database isolation | Tests in isolated PostgreSQL rejected anonymous access, cross-donor edits, ownership transfer and self-promotion. |
+| Review visibility | Database tests confirmed that pending offers stay hidden, approval makes an eligible offer visible, and an edit sends it back to review. |
+
+The browser tests use sample records. Live email confirmation, cross-account persistence and compatibility across Chrome, Edge and Firefox still require separate verification. Search latency and monthly availability have not been measured.
+
+## Project history
+
+| Commit | Milestone |
+| --- | --- |
+| `62bcee5` | Initialized the Vite development environment. |
+| `abb16e8` | Added the donation schema, ownership policies and environment template. |
+| `ef496b4` | Implemented the donor dashboard, forms and confirmed deletion. |
+| `d9b1e2c` | Added user documentation and repeatable browser and database checks. |
+| `755c16d` | Introduced role-based access and moderation rules. |
+| `244c9af` | Added registration, account management, search, maps and administrator review. |
+
+## Documentation
+
+| Resource | Coverage |
+| :--- | :--- |
+| [Figma prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) | Original screen designs and interactions |
+| [User guide](docs/guide.md) | Donor, beneficiary and administrator workflows |
+| [Developer guide](docs/development.md) | Environment configuration, database setup and local development |
+| [Test record](docs/testing.md) | Reproducible checks, test conditions and live acceptance criteria |
