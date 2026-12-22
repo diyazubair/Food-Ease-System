@@ -8,7 +8,7 @@ const assert = require('node:assert/strict')
     page.setDefaultTimeout(3500)
     const errors = []
     page.on('pageerror',e=>errors.push(e.message))
-    let role="donor",row
+    let role="donor",row,signupRedirect
     await page.route('https://**',route=>route.abort())
     await page.route('https://fonts.**',r=>r.abort())
     await page.route('https://test.supabase.co/**',async r=>{
@@ -21,7 +21,10 @@ const assert = require('node:assert/strict')
         return send({access_token:'mock',refresh_token:'mock',expires_in:3600,token_type:'bearer',user:{id:'1',email:'test@example.org'}})
       }
       if(url.pathname.endsWith('/profiles')) return send({role,id:'1'})
-      if(url.pathname.endsWith('/signup')) return send({id:'2',email:'test@example.org'})
+      if(url.pathname.endsWith('/signup')){
+        signupRedirect=url.searchParams.get('redirect_to')
+        return send({id:'2',email:'test@example.org'})
+      }
       if(url.pathname.endsWith('/logout')) return r.fulfill({status:204})
       if(method==='GET') return send(url.searchParams.has('id')?row:row?[row]:[])
       if(method==='DELETE') row=null
@@ -39,6 +42,7 @@ const assert = require('node:assert/strict')
     for(const [field,value] of Object.entries({full_name:'Demo User',phone:'03000000000',location:'Lahore',email:'test@example.org',password:'test-only',confirm:'test-only'})) await page.fill('#profile [name='+field+']',value)
     await click('#profile button')
     await shown('#message')
+    assert.equal(signupRedirect, new URL('.',process.env.TEST_URL || 'http://localhost:4173').href)
     await click('#guest a[href="#login"]')
     await shown('#signin')
     await fill('email','test@example.org')

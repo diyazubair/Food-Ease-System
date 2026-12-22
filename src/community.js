@@ -88,9 +88,13 @@ export function account({client,user,profile,message,result,route}){
     form.querySelector('button').disabled=true
     try{
       if(signup){
-        const session=result(await client.auth.signUp({email,password,options:{data}})).session
+        // Keep the app's port and deployment folder, excluding the signup route and query.
+        const emailRedirectTo = new URL('.', window.location.href).href
+        const session=result(await client.auth.signUp({
+          email, password, options: {data, emailRedirectTo}
+        })).session
         form.reset()
-        if(!session) message('Check your email for a confirmation link, then log in. If already registered, use Log in.')
+        if(!session) message('Check your email for a confirmation link. Open it on this device while Food-Ease is running. If already registered, use Log in.')
       }else{
         const table=client.from('profiles')
         result(await (edit?table.update(data).eq('id',user.id):table.insert(data)).select('id').single())
