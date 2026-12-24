@@ -232,6 +232,12 @@ async function save(id,values,success) {
   }
 }
 
+// Reveal invalid coordinates even when the donor has collapsed the map.
+form.addEventListener('invalid', event => {
+  const panel = event.target.closest('details')
+  if (panel) panel.open = true
+}, true)
+
 form.oninput = () => {
   for (const input of form.elements) input.setCustomValidity('')
 }
@@ -243,7 +249,10 @@ form.onsubmit = event => {
     if (!values[name] && form.elements[name].required) form.elements[name].setCustomValidity('Enter a value.')
   }
   for(const key of ['latitude','longitude']) values[key]=values[key]===''?null:Number(values[key])
-  if((values.latitude===null)!==(values.longitude===null)) form.elements.latitude.setCustomValidity('Enter both coordinates or leave both blank.')
+  if ((values.latitude === null) !== (values.longitude === null)) {
+    const missing = values.latitude === null ? 'latitude' : 'longitude'
+    form.elements[missing].setCustomValidity('Enter the missing ' + missing + ' or leave both coordinates blank.')
+  }
   values.available = values.available === 'true'
   values.quantity = Number(values.quantity)
   for (const name of dates) values[name] = values[name] ? new Date(values[name]).toISOString() : null
