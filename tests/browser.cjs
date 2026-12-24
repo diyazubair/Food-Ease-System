@@ -28,7 +28,7 @@ const assert = require('node:assert/strict')
       if(url.pathname.endsWith('/logout')) return r.fulfill({status:204})
       if(method==='GET') return send(url.searchParams.has('id')?row:row?[row]:[])
       if(method==='DELETE') row=null
-      else row={id:'123',...row,...req.postDataJSON()}
+      else row={id:'123',review:'pending',...row,...req.postDataJSON()}
       return send({id:'123'})
     })
     await page.goto(process.env.TEST_URL || 'http://localhost:4173')
@@ -74,8 +74,35 @@ const assert = require('node:assert/strict')
     await fill('food_name','Loaf')
     await click('#listing button')
     await shown('td b:text("Loaf")')
+    const checkVisibility = async (label, detail) => {
+      await shown('td b:text("Loaf")')
+      assert.equal(await page.locator('tbody .badge').innerText(), label)
+      assert.equal(await page.locator('tbody td:nth-child(4) small').first().textContent(), detail)
+      const totals = await page.locator('#stats strong').allTextContents()
+      assert.deepEqual(totals, label === 'Visible' ? ['1','1','0'] : ['1','0','1'])
+    }
+    await checkVisibility('Hidden', 'Awaiting approval · Pickup enabled')
+    await fits()
+    for (const [review, detail] of [
+      ['flagged','Flagged · Pickup enabled'], ['restricted','Restricted · Pickup enabled'],
+      ['removed','Removed'], ['approved','Approved · Pickup enabled']
+    ]) {
+      row.review = review
+      await page.reload()
+      await checkVisibility(review === 'approved' ? 'Visible' : 'Hidden', detail)
+    }
+    const end = row.collection_end
+    row.collection_end = '2020-01-01T00:00Z'
+    const start = row.collection_start
+    row.collection_start = '2019-12-31T23:00Z'
+    await page.reload()
+    await checkVisibility('Hidden', 'Approved · Expired')
+    Object.assign(row, {collection_start:start, collection_end:end})
+    await page.reload()
+    await checkVisibility('Visible', 'Approved · Pickup enabled')
     await click('text=Status')
-    await shown('.off')
+    await shown('tbody .off')
+    await checkVisibility('Hidden', 'Approved · Unavailable')
     await page.setViewportSize({width:1280,height:860})
     await fits()
     await click('tbody .danger')
