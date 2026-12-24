@@ -3,11 +3,11 @@
 ## Donors
 
 1. Select **Join Food-Ease** and choose Donor if you need an account. Confirm your email if requested. **Log in** with the email and password for your Food-Ease donor account. My account displays the signed-in email and lets you edit your name, phone and area.
-2. **My listings** shows your donations and the totals by availability. Times appear in the time zone of your device.
+2. **My listings** groups the totals into **Visible** and **Hidden**. A donation appears in beneficiary search only when approved, enabled for pickup and before the collection deadline. A future pickup window can appear in search. Check its start time before arranging collection. Times appear in the time zone of your device.
 3. Select **+ Add food listing**. Enter a name, category, whole quantity greater than zero, unit, pickup location, availability and collection times. Include dietary information, allergens and storage details where relevant. Use the checklist to review your entry.
-4. Choose a collection end after the start. Preparation must be no later than pickup start and best before must cover the entire window. Optionally expand Pickup map and click a public meeting point. Select **Publish donation**. Check the pending row. Beneficiaries see it only after approval. Editing approved details sends them back for review.
+4. Choose a collection end after the start. Preparation must be no later than pickup start and best before must cover the entire window. Optionally expand Pickup map and click a public meeting point. Select **Publish donation**. Look for **Hidden** and **Awaiting approval** on the new row. Beneficiaries see it only after approval. Editing approved details sends them back for review.
 5. Choose **Edit** to change information and **Save changes** to keep it. **Cancel** leaves the original record intact.
-6. Select **Status** to switch availability immediately. Mark collected donations unavailable. Check the badge and totals.
+6. Select **Status** to switch availability immediately. Mark collected donations unavailable. Check the badge and totals. A hidden listing may still say **Pickup enabled** while awaiting review. If the window has expired, edit the pickup times before enabling it again.
 7. Select **Delete**, review the name, quantity and location, then **Cancel** or **Delete listing**. Confirmed deletion is permanent.
 8. Select **Log out** on shared devices. If a network error leaves a change uncertain, refresh My listings before resubmitting.
 
