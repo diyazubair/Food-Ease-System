@@ -52,13 +52,20 @@ function promptUser(title, body, callback) {
 }
 
 function renderRows(rows) {
-  const active = r=>r.available && r.review!=='removed' && Date.parse(r.collection_end)>Date.now()
-  const count = rows.filter(active).length
+  // Match the beneficiary visibility rule in supabase/community.sql.
+  const now = Date.now()
+  const expired = row => Date.parse(row.collection_end) <= now
+  const visible = row => row.review === 'approved' && row.available && Date.parse(row.collection_end) > now
+  const reviewLabels = {
+    pending: 'Awaiting approval', approved: 'Approved', flagged: 'Flagged',
+    restricted: 'Restricted', removed: 'Removed'
+  }
+  const count = rows.filter(visible).length
   $('#stats').replaceChildren()
   for (const [title,value,caption] of [
     ['Total listings',rows.length,'All your donations'],
-    ['Available',count,'Active pickup windows and future offers'],
-    ['Unavailable',rows.length-count,'Includes expired and removed']
+    ['Visible',count,'Shown in beneficiary search'],
+    ['Hidden',rows.length-count,'Excluded from beneficiary search']
   ]) {
     const card = element('article','','card')
     card.append(element('p',title),element('strong',value),element('small',caption))
@@ -76,7 +83,15 @@ function renderRows(rows) {
     const slot = tr.insertCell()
     slot.dataset.label = 'Pickup'
     slot.textContent = format.formatRange(new Date(row.collection_start),new Date(row.collection_end))
-    tr.insertCell().append(element('span',active(row)?'Available':'Unavailable',active(row)?'badge':'badge off'))
+    const status = tr.insertCell()
+    const pickup = expired(row) ? 'Expired' : row.available ? 'Pickup enabled' : 'Unavailable'
+    const review = reviewLabels[row.review] || 'Review unknown'
+    const listed = visible(row)
+    status.append(
+      element('span', listed ? 'Visible' : 'Hidden', listed ? 'badge' : 'badge off'),
+      element('small', row.review === 'removed' ? review : review + ' · ' + pickup)
+    )
+    if (row.reason) status.append(element('small', row.reason))
     const actions = element('div','','actions')
     tr.insertCell().append(actions)
     const button = (text,fn,cls) => {
@@ -86,7 +101,6 @@ function renderRows(rows) {
       actions.append(btn)
       return btn
     }
-    tr.cells[3].append(element('small',row.review),element('small',row.reason||''))
     if(row.review!=='removed'){
     button('Edit',()=>location.hash='edit/'+row.id)
     button('Status',()=>!row.available && Date.parse(row.collection_end)<=Date.now()?message('Edit the expired pickup window first.',true):save(row.id,{available:!row.available},'Availability updated.')).title =
