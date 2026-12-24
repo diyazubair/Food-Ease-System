@@ -26,16 +26,25 @@ export function picker(form){
     let pin
     function draw(){
       pin?.remove()
+      pin = null
       if(latitude.value && longitude.value && latitude.validity.valid && longitude.validity.valid){
         const point=[+latitude.value,+longitude.value]
         pin=L.circleMarker(point,{radius:10,color:'#176b4d',fillOpacity:1}).addTo(m)
         m.panTo(point)
       }
     }
+    // Hide the previous pin as soon as either coordinate is cleared or invalid.
+    latitude.oninput=longitude.oninput=()=>{
+      pin?.remove()
+      pin = null
+    }
     latitude.onchange=longitude.onchange=draw
     m.on('click',({latlng})=>{
       latitude.value=latlng.lat.toFixed(6)
       longitude.value=latlng.wrap().lng.toFixed(6)
+      // Programmatic value changes do not fire input events on the form.
+      latitude.setCustomValidity('')
+      longitude.setCustomValidity('')
       draw()
     })
     draw()
