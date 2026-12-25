@@ -19,6 +19,13 @@ Register as a beneficiary and sign in. Search by name, pickup area, category or 
 
 Choose **Release claim** if you cannot attend. Claims stop being active at the collection deadline or when moderation withdraws approval. Closed or released claims disappear from My claims. An already open screen may be stale until refreshed.
 
+### Before collecting a donation
+
+1. Review the food details and collection window.
+2. Check the pickup location before travelling.
+3. Open My claims to retrieve the pickup code.
+4. Confirm the code with the donor during handover.
+
 ## Administrators
 
 Sign in with an operator-assigned moderator account. Open Review listing and check the details. Approve suitable donations or flag a problem with a reason. Use Flagged listings to find outstanding issues. Restrict hides a listing until a later decision. Removal permanently prevents republication of that record. Confirm the correct listing before removal. Never include private information in a reason.
