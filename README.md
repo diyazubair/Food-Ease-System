@@ -167,18 +167,25 @@ Browser tests check what users see. Database tests exercise the same access rule
 
 The browser tests use sample records. Live email confirmation, cross-account persistence and compatibility across Chrome, Edge and Firefox still require separate verification. Search latency and monthly availability have not been measured.
 
+## Current limitations
+
+- **No distance sorting:** Search matches the area name you type, not how close the food is to you.
+- **No edit history for reviews:** The app only saves the admin's latest decision and reason, not past changes.
+- **Not included yet:** Partial claims (claiming only part of a donation), assigning volunteers, delivery/transport, and checking the actual condition of the food are outside this version.
+
+
 ## Project history
 
 | Commit | Milestone |
 | --- | --- |
-| `62bcee5` | Initialized the Vite development environment. |
-| `abb16e8` | Added the donation schema, ownership policies and environment template. |
-| `ef496b4` | Implemented the donor dashboard, forms and confirmed deletion. |
-| `d9b1e2c` | Added user documentation and repeatable browser and database checks. |
-| `755c16d` | Introduced role-based access and moderation rules. |
-| `244c9af` | Added registration, account management, search, maps and administrator review. |
+| `62bcee5` |  Initialized the Vite development environment. |
+| `abb16e8` |  Added the donation schema, ownership policies and environment template. |
+| `ef496b4` |  Implemented the donor dashboard, forms and confirmed deletion. |
+| `d9b1e2c` |  Added user documentation and repeatable browser and database checks. |
+| `755c16d` |  Introduced role-based access and moderation rules. |
+| `244c9af` |  Added registration, account management, search, maps and administrator review. |
 
-## Documentation
+## Documentation   
 
 | Resource | Coverage |
 | :--- | :--- |
