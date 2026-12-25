@@ -4,6 +4,7 @@ const db=new PGlite();
 await db.exec("create role authenticated; create role anon; create schema auth; create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql as $$select current_setting('app.uid')::uuid$$; grant usage on schema auth to authenticated;");
 await db.exec(require('fs').readFileSync('supabase/schema.sql','utf8'));
 await db.exec(require('fs').readFileSync('supabase/community.sql','utf8'));
+await db.exec(require('fs').readFileSync('supabase/claims.sql','utf8'));
 const admin=crypto.randomUUID(), reader=crypto.randomUUID()
 const a=crypto.randomUUID(), b=crypto.randomUUID();
 await db.exec(`insert into auth.users values ('${a}'),('${b}');insert into auth.users values ('${admin}'),('${reader}');
@@ -19,6 +20,37 @@ await asUser(reader);assert.equal(await count(),0)
 await assert.rejects(db.exec(insert),{code:'42501'})
 await asUser(admin);await db.exec("update donations set review='approved'")
 await asUser(reader);assert.equal(await count(),1)
+const other=crypto.randomUUID()
+await db.exec(`reset role; insert into auth.users values ('${other}');insert into profiles values ('${other}','beneficiary','Second','03000000000','City'); set role authenticated`)
+const claim="update donations set claimed_by=auth.uid() where claimed_by is null returning *"
+const release="update donations set claimed_by=null where claimed_by=auth.uid() returning *"
+const change=async sql=>(await db.query(sql)).rows
+await assert.rejects(change("update donations set quantity=50"),{code:'42501'})
+assert.equal((await change(claim))[0].pickup_code.length,8)
+await asUser(other)
+assert.equal(await count(),0)
+assert.equal((await change(claim)).length,0)
+assert.equal((await change(release)).length,0)
+await asUser(a)
+assert.equal((await change('delete from donations returning id')).length,0)
+await assert.rejects(change("update donations set available=false"),{code:'42501'})
+await asUser(reader)
+assert.equal((await change(release))[0].pickup_code,null)
+await asUser(other)
+assert.equal((await change(claim)).length,1)
+await asUser(admin)
+await change("update donations set review='flagged',reason='Check location'")
+await change("update donations set review='approved'")
+await asUser(reader)
+assert.equal((await change(claim)).length,1)
+await asUser(a)
+assert.ok((await change("update donations set available=false,collected_at=now() returning *"))[0].collected_at)
+await asUser(other)
+assert.equal(await count(),0)
+await asUser(a)
+await db.exec("delete from donations;"+insert)
+await asUser(admin);await db.exec("update donations set review='approved'")
+console.log('PASS claim, isolation, release, moderation, handover')
 await asUser(a);await db.exec("update donations set food_name='Changed'")
 await asUser(reader);assert.equal(await count(),0)
 await asUser(admin);await db.exec("update donations set review='flagged',reason='Verify details'")
