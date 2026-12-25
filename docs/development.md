@@ -109,6 +109,9 @@ Before starting the project, make sure that:
 - The terminal is opened in the project root directory.
 
 ## Walkthrough
+The walkthrough uses separate accounts to demonstrate the different
+permissions available to donors, beneficiaries and administrators.
+Use fictional listing information when carrying out these checks.
 
 Use a separate test project, fictional pickup details and separate accounts for each role. Refresh after changing accounts or moderation decisions.
 
