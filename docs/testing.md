@@ -10,6 +10,10 @@
 
 The browser fixture retains data in memory between reloads. This does not verify live Auth or remote persistence.
 
+## Understanding the test environments
+
+Browser tests focus on the application's visible workflows and interactions. They use simulated Supabase responses rather than a live shared database. Database tests run separately against an isolated PostgreSQL-compatible environment to check data constraints and access permissions. Passing these automated checks does not replace live acceptance testing.
+
 ## Reproduce isolated checks
 
 In a separate test checkout, install test dependencies without modifying the lockfile. Use only the dummy values below for this build.
