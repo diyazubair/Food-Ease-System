@@ -23,7 +23,7 @@ Vite builds the HTML, CSS and JavaScript frontend. Supabase Auth manages session
 | Data | Access rules |
 | --- | --- |
 | `profiles` | Users can read their own profile and edit contact details. Registration allows donor and beneficiary roles. Users cannot promote themselves to administrator. |
-| `donations` | Donors manage their own listings. Beneficiaries can read eligible offers. Administrators can review all listings and change moderation decisions. |
+| `donations` | Donors manage their own listings. Beneficiaries can read eligible offers and their own active reservations. A conditional update checks the listing version and claimant. The guard_review trigger limits beneficiary changes to claiming or releasing, assigns the pickup code and increments the version. Administrators can review all listings and change moderation decisions. |
 
 The database rejects nonpositive quantities, reversed collection windows and a best-before time earlier than the pickup deadline. A review includes the version the administrator opened. If the donor edits the listing during review, the administrator must reload before saving a decision.
 
@@ -57,7 +57,7 @@ if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 
 ### 2. Configure Supabase
 
-The shared database is already configured. For a **new, empty database**, run [schema.sql](../supabase/schema.sql) first and [community.sql](../supabase/community.sql) second in the Supabase SQL Editor. Run each file once.
+The shared database is already configured. For a **new, empty database**, run [schema.sql](../supabase/schema.sql) first and [community.sql](../supabase/community.sql) second, then [claims.sql](../supabase/claims.sql) in the Supabase SQL Editor. Run each file once.
 
 Replace the placeholders in `.env.local` with the project URL and publishable key.
 

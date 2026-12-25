@@ -16,7 +16,7 @@ Food-Ease helps households, restaurants, caterers and event organizers share sur
 
 The directory addresses a problem with time-sensitive donations. An offer can still be circulating after the food has been collected, the quantity has changed or the pickup window has closed. Food-Ease checks the donor’s availability setting, the administrator’s decision and the collection deadline whenever a beneficiary requests listings.
 
-**Scope** · Food-Ease supports discovery and pickup planning. It does not reserve portions, assign volunteers or arrange transport. A listing review covers the information the donor provides. It cannot independently verify the condition of the food.
+**Scope** · A beneficiary can reserve one whole listing for pickup. Partial claims, volunteer assignment and transport are outside the current scope. A listing review covers the information the donor provides. It cannot independently verify the condition of the food.
 
 ## Features
 
@@ -32,6 +32,7 @@ The four functional areas in the Software Requirements Specification are account
 | **Edit food listing** | Donors | Open the saved details, correct individual fields and save the same listing without creating a duplicate. |
 | **Find food near you** | Beneficiaries | Combine food name, area, category and dietary filters. Clear filters to restore eligible results. |
 | **Donation details** | Beneficiaries | Compare quantities, review preparation and best-before information, and check collection instructions. |
+| **My claims** | Beneficiaries | Retrieve a pickup code or release the whole donation for someone else. |
 | **Map view** | Beneficiaries | Select a pickup marker, inspect the offer and open the location in Google Maps. |
 | **Food safety and compliance** | Administrators | Compare pending, flagged and approved counts. Inspect a listing and record a decision. |
 | **Flagged listings** | Administrators | Review concerns, restrict visibility or remove a listing from discovery. |
@@ -46,6 +47,9 @@ Each listing carries two independent settings. The donor controls **availability
 | :--- | :--- | :--- |
 | First submission | The database assigns the donor and sets the review state to pending. | Hidden until approved |
 | Approval | The administrator accepts the current details. | Visible if available and before the deadline |
+| Claim | The first successful claim reserves the full quantity. | Only the claimant sees the reserved offer and pickup code. |
+| Release | The claimant cancels before the deadline. | Eligible listings return to search. |
+| Collection | The donor checks the code and marks the handover complete. | The offer leaves active claims and search. |
 | Temporary pause | The donor switches availability off. Approval stays intact. | Hidden until resumed |
 | Change to approved details | A change to quantity, location or other listing details returns the offer to review. | Hidden until approved again |
 | End of collection window | The record remains on the donor dashboard. | Excluded automatically |
@@ -55,17 +59,17 @@ Each listing carries two independent settings. The donor controls **availability
 
 ### Dashboard counts and search results
 
-The dashboard and the directory answer different questions. A donor needs to know how many offers are still available. A beneficiary needs to know which offers they can act on.
+The dashboard and the directory answer different questions. A donor needs to know which offers are visible to new claimants. A beneficiary needs to know which offers they can act on.
 
 | Measure | Rule |
 | :--- | :--- |
 | Total listings | All saved listings belonging to the current donor |
-| Available | Marked available, collection deadline in the future and review state other than removed |
-| Unavailable | Total listings minus available listings |
-| Discoverable | Approved, marked available and before the collection deadline |
+| Visible | Approved, available for pickup, unclaimed and before the deadline |
+| Hidden | Total listings minus visible listings |
+| Discoverable | Approved, available, unclaimed and before the collection deadline |
 | Mapped | Discoverable, matching the active filters and containing both latitude and longitude |
 
-An offer awaiting approval can count as **available** on the donor dashboard while remaining absent from search. An approved offer can appear before pickup begins, giving beneficiaries time to plan.
+Offers awaiting approval and reserved pickups count as **Hidden** on the donor dashboard. An approved offer can appear before pickup begins, giving beneficiaries time to plan.
 
 ### Search and location
 
@@ -100,6 +104,7 @@ The application retrieves permitted listings in batches of up to 200. It then fi
 | `src/main.js` | Session handling, workspace selection, donor CRUD, dashboard totals and expiry refresh |
 | `src/community.js` | Registration, profile editing, search, maps and moderation |
 | `supabase/schema.sql` | Donation fields, ownership rules and collection constraints |
+| `supabase/claims.sql` | Exclusive pickups, claim release and collection confirmation |
 | `supabase/community.sql` | Profiles, role permissions, map coordinates, review states and version checks |
 | `tests/browser.cjs` | Browser workflows with simulated API responses |
 | `tests/database.cjs` | Isolated PostgreSQL tests for permissions and data integrity |
@@ -111,7 +116,7 @@ Supabase Auth maintains account identities. Two application tables hold the data
 | Table | Key fields | Purpose |
 | :--- | :--- | :--- |
 | `profiles` | `id`, `role`, `full_name`, `phone`, `location` | Associates an account with its workspace and editable contact details. |
-| `donations` | `id`, `donor_id`, `available`, `collection_end`, `review`, `version` | Stores each offer’s food, pickup and review details. One donor can own multiple offers. |
+| `donations` | `id`, `donor_id`, `available`, `collection_end`, `review`, `version`, `claimed_by`, `pickup_code`, `collected_at` | Stores each offer’s food, pickup and review details. One donor can own multiple offers. |
 
 ### Role permissions
 
@@ -120,9 +125,10 @@ Supabase Auth maintains account identities. Two application tables hold the data
 | View and edit personal contact details | Own profile | Own profile | Own profile |
 | Read donation records | Own listings | Eligible offers | All listings |
 | Submit donations | Yes | No | No |
-| Edit details or change availability | Own listings unless removed | No | No |
+| Edit details or change availability | Unreserved, uncollected listings unless removed | No | No |
 | Approve, flag, restrict or remove | No | No | Yes |
-| Permanently delete a donation record | Own listings | No | No |
+| Reserve or release a pickup | No | Own claim | No |
+| Permanently delete a donation record | Own listings without active claims | No | No |
 | Assign administrator access through the app | No | No | No |
 
 The project operator assigns administrator access separately. The database checks ownership even when someone opens a listing directly by ID. The moderation interface displays the donor identifier without exposing the donor’s private profile.
