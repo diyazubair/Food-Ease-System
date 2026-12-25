@@ -55,7 +55,7 @@ function renderRows(rows) {
   // Match the beneficiary visibility rule in supabase/community.sql.
   const now = Date.now()
   const expired = row => Date.parse(row.collection_end) <= now
-  const visible = row => row.review === 'approved' && row.available && Date.parse(row.collection_end) > now
+  const visible = row => !row.claimed_by && row.review === 'approved' && row.available && Date.parse(row.collection_end) > now
   const reviewLabels = {
     pending: 'Awaiting approval', approved: 'Approved', flagged: 'Flagged',
     restricted: 'Restricted', removed: 'Removed'
@@ -84,7 +84,8 @@ function renderRows(rows) {
     slot.dataset.label = 'Pickup'
     slot.textContent = format.formatRange(new Date(row.collection_start),new Date(row.collection_end))
     const status = tr.insertCell()
-    const pickup = expired(row) ? 'Expired' : row.available ? 'Pickup enabled' : 'Unavailable'
+    const reserved = row.claimed_by && !expired(row)
+    const pickup = row.collected_at ? 'Collected' : reserved ? 'Claimed · '+row.pickup_code : expired(row) ? 'Expired' : row.available ? 'Pickup enabled' : 'Unavailable'
     const review = reviewLabels[row.review] || 'Review unknown'
     const listed = visible(row)
     status.append(
@@ -101,7 +102,15 @@ function renderRows(rows) {
       actions.append(btn)
       return btn
     }
-    if(row.review!=='removed'){
+    if (reserved) {
+      button('Mark collected', () => {
+        if (confirm('Check pickup code '+row.pickup_code+' with the beneficiary. Confirm handover of the entire donation?')) {
+          save(row.id,{available:false,collected_at:new Date().toISOString()},'Pickup completed.',row.version)
+        }
+      },'primary')
+      continue
+    }
+    if(row.review!=='removed' && !row.collected_at){
     button('Edit',()=>location.hash='edit/'+row.id)
     button('Status',()=>!row.available && Date.parse(row.collection_end)<=Date.now()?message('Edit the expired pickup window first.',true):save(row.id,{available:!row.available},'Availability updated.')).title =
       row.available?'Mark unavailable':'Mark available'
@@ -172,6 +181,11 @@ async function route() {
     if (edit || hash === '#new') {
       const row = edit ? result(await own().eq('id',hash.slice(6)).single()) : null
       if (token !== revision) return
+      if(row && (row.collected_at || (row.claimed_by && Date.parse(row.collection_end)>Date.now()))) {
+        notice='Reserved and collected donations cannot be edited.'
+        location.hash='list'
+        return
+      }
       form.reset()
       document.querySelectorAll('aside input').forEach(input=>input.checked=false)
       for (const input of form.elements) {
@@ -210,7 +224,7 @@ async function route() {
   }
 }
 
-async function save(id,values,success) {
+async function save(id,values,success,expectedVersion) {
   if (busy || !user) return
   busy = true
   const token = revision
@@ -219,6 +233,7 @@ async function save(id,values,success) {
     const table = client.from('donations')
     const request = !id ? table.insert(values) :
       (values ? table.update(values) : table.delete()).eq('id',id).eq('donor_id',user.id)
+    if (expectedVersion != null) request.eq('version',expectedVersion)
     result(await request.select('id').single())
     if (token !== revision) return
     notice = success

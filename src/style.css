@@ -104,3 +104,15 @@ summary {color:#176b4d; cursor:pointer; font-weight:600; padding:10px 0}
 #links {flex-wrap:wrap}
 #guest {width:100%; justify-content:space-between}
 }
+
+.reservation {
+  background:#e3f2e8;
+  color:#10523a;
+  padding:18px;
+  border-radius:12px;
+  display:grid;
+  gap:10px;
+}
+.reservation strong {font-size:19px}
+.reservation p {margin:0}
+.reservation button {justify-self:start}

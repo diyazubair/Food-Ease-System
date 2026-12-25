@@ -121,7 +121,7 @@ export function directory({rows,profile,client,route,result,message,format,eleme
   const hash=location.hash
   const link=(href,text)=>{const a=element('a',text,'button');a.href=href;return a}
   const when=r=>format.formatRange(new Date(r.collection_start),new Date(r.collection_end))
-  const status=r=>r.review+' · '+(!r.available?'Unavailable':Date.parse(r.collection_end)<=Date.now()?'Expired':'Available')
+  const status=r=>r.collected_at?'Collected':r.claimed_by&&Date.parse(r.collection_end)>Date.now()?'Claimed':r.review+' · '+(!r.available?'Unavailable':Date.parse(r.collection_end)<=Date.now()?'Expired':'Available')
   const selected=rows.find(r=>'#details/'+r.id===hash)
   const pin=r=>r.latitude!=null && r.longitude!=null
   root.hidden=false
@@ -148,6 +148,33 @@ export function directory({rows,profile,client,route,result,message,format,eleme
       L.circleMarker(point,{color:'#176b4d',fillOpacity:1}).addTo(baseMap(div).setView(point,16))
     }
     box.append(link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pin(r)?[r.latitude,r.longitude].join(','):r.pickup_location),'Open pickup in Google Maps'))
+    if (!admin) {
+      const mine = !!r.claimed_by && r.claimed_by === profile.id
+      const summary = r.quantity+' '+r.quantity_unit+' of '+r.food_name
+      const info = element('section','','reservation')
+      const action = element('button',mine?'Release claim':'Claim donation',mine?'danger':'primary')
+      info.append(element('strong',mine?'Your pickup code · '+r.pickup_code:'Reserve this pickup'),
+        element('p',mine?'Show this code to the donor at collection. Release your claim if you cannot attend.':
+          'One person collects the whole listing. Wait for your pickup code before travelling.'),action)
+      box.children[1].after(info)
+      action.onclick=async()=>{
+        if(!confirm(mine?'Release '+summary+' for another beneficiary?':'Claim all '+summary+' for pickup at '+r.pickup_location+'?')) return
+        action.disabled=true
+        try {
+          const change=client.from('donations').update({claimed_by:mine?null:profile.id})
+            .eq('id',r.id).eq('version',r.version)
+          if(mine) change.eq('claimed_by',profile.id)
+          else change.is('claimed_by',null)
+          const saved=result(await change.select('id').maybeSingle())
+          if(!action.isConnected) return
+          await route()
+          if(!saved) message('This offer changed or was already claimed. Check My claims before travelling.',true)
+          else message(mine?'Claim released.':'Donation claimed. Your pickup code is saved in My claims.')
+        } catch {
+          if(action.isConnected) message('Could not confirm this change. Refresh and check My claims before retrying.',true)
+        } finally {action.disabled=false}
+      }
+    }
     if(admin && r.review!=='removed'){
       const review=element('form','','stack')
       review.innerHTML=`<h2>Review listing</h2><p>Check preparation, storage, allergens, pickup window and location against the platform rules.</p>
@@ -171,9 +198,12 @@ export function directory({rows,profile,client,route,result,message,format,eleme
     }
     return
   }
+  const claims=!admin && hash==='#claims'
+  const mine=rows.filter(r=>r.claimed_by && r.claimed_by===profile.id)
+  if(!admin) rows=claims?mine:rows.filter(r=>!r.claimed_by)
   const mapped=hash==='#map'&&!admin
-  root.innerHTML=`<div class="top"><div><h1>${admin?'Food safety and compliance':'Find food near you'}</h1>
-  <p>${admin?'Review donations and monitor flagged listings.':'Search by food name, pickup area or dietary information.'}</p></div>
+  root.innerHTML=`<div class="top"><div><h1>${admin?'Food safety and compliance':claims?'My claims':'Find food near you'}</h1>
+  <p>${admin?'Review donations and monitor flagged listings.':claims?'Active pickups only. Open a listing for its code or to release it.':'Claim a donation before travelling. Each listing has one pickup.'}</p></div>
   ${admin?'<a class="button" href="#flagged">Flagged listings</a>':mapped?'<a class="button" href="#list">List view</a>':'<a class="button" href="#map">View map</a>'}</div>
   <div id="counts" class="cards"></div>
   <form id="filters" class="card cards"><label>Food name<input name="food_name" type="search"></label>
@@ -182,6 +212,14 @@ export function directory({rows,profile,client,route,result,message,format,eleme
   ${admin?'<label>Review status<select name="review"><option value="">All</option><option>pending</option><option>approved</option><option>flagged</option><option>restricted</option><option>removed</option></select></label>':''}
   <div class="actions"><button class="primary">Search</button><button type="reset">Clear filters</button></div></form>
   <h2 id="total"></h2><div class="map" id="map" hidden></div><div id="results" class="cards"></div>`
+  if(!admin) {
+    const links=element('div','','actions')
+    links.append(link(claims?'#list':'#claims',claims?'Browse donations':'My claims ('+mine.length+')'))
+    const refresh=element('button','Refresh')
+    refresh.onclick=route
+    links.append(refresh)
+    $('#counts').before(links)
+  }
   const filters=$('#filters')
   if(admin){
     for(const state of ['pending','flagged','approved']){
@@ -211,9 +249,9 @@ export function directory({rows,profile,client,route,result,message,format,eleme
     }
     for(const r of matches){
       const card=element('article','','card')
-      card.append(element('span',admin?status(r):'Available','badge'),element('h2',r.food_name),
+      card.append(element('span',admin?status(r):claims?'Claimed by you':'Available','badge'),element('h2',r.food_name),
         element('p',r.category+' · '+r.quantity+' '+r.quantity_unit),element('p',r.dietary_info||'Dietary details not provided'),
-        element('b',r.pickup_location),element('p',when(r)),link('#details/'+r.id,admin?'Review listing':'View details'))
+        element('b',r.pickup_location),element('p',when(r)),link('#details/'+r.id,admin?'Review listing':claims?'Show pickup code':'View details'))
       $('#results').append(card)
     }
   }
