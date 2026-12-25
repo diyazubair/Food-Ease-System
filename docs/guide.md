@@ -22,3 +22,11 @@ Choose **Release claim** if you cannot attend. Claims stop being active at the c
 ## Administrators
 
 Sign in with an operator-assigned moderator account. Open Review listing and check the details. Approve suitable donations or flag a problem with a reason. Use Flagged listings to find outstanding issues. Restrict hides a listing until a later decision. Removal permanently prevents republication of that record. Confirm the correct listing before removal. Never include private information in a reason.
+
+## Helpful reminders
+
+- Always check that you are signed in with the correct account role.
+- Donors should verify listing details before publishing.
+- Beneficiaries should check the pickup code before travelling.
+- Administrators should provide a reason when flagging or restricting a listing.
+- Log out after using Food-Ease on a shared device.
