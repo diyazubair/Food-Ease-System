@@ -98,6 +98,16 @@ Vite writes the production files to `dist/`. Preview serves that build locally. 
 
 </details>
 
+### Development prerequisites
+
+Before starting the project, make sure that:
+
+- Node.js and npm are installed.
+- Git is available in the terminal.
+- The project dependencies have been installed.
+- The Supabase environment variables are configured.
+- The terminal is opened in the project root directory.
+
 ## Walkthrough
 
 Use a separate test project, fictional pickup details and separate accounts for each role. Refresh after changing accounts or moderation decisions.
