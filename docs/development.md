@@ -37,6 +37,7 @@ The database rejects nonpositive quantities, reversed collection windows and a b
 | [src/style.css](../src/style.css) | Responsive layouts, typography and controls |
 | [supabase/schema.sql](../supabase/schema.sql) | Donation table, validation constraints and ownership policies |
 | [supabase/community.sql](../supabase/community.sql) | Profiles, roles, coordinates, review states and access rules |
+| [supabase/claims.sql](../supabase/claims.sql) | Pickup reservations, claim release, pickup codes and collection confirmation |
 | [tests/browser.cjs](../tests/browser.cjs) | Chromium workflow checks with simulated API responses |
 | [tests/database.cjs](../tests/database.cjs) | Isolated PostgreSQL constraint and permission checks |
 
