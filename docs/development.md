@@ -136,4 +136,4 @@ Use a separate test project, fictional pickup details and separate accounts for 
 | `ef496b4` | Implemented the donor dashboard, forms and confirmed deletion. |
 | `d9b1e2c` | Added user documentation and repeatable browser and database checks. |
 | `755c16d` | Introduced role-based access and moderation rules. |
-| `244c9af` | Added registration, account management, search, maps and administrator review. |
+| `244c9af` | Added registration, account management, search, maps and administrator review to website. |
