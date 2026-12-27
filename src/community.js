@@ -1,3 +1,4 @@
+import { matchesPickup, orderPickups } from './pickup.js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -210,8 +211,10 @@ export function directory({rows,profile,client,route,result,message,format,eleme
   <label>Location<input name="pickup_location" type="search"></label><label>Category<input name="category" type="search"></label>
   <label>Dietary information<input name="dietary_info" type="search"></label>
   ${admin?'<label>Review status<select name="review"><option value="">All</option><option>pending</option><option>approved</option><option>flagged</option><option>restricted</option><option>removed</option></select></label>':''}
+  ${admin?'':'<label>Pickup time<select id="pickup-time"><option value="">Any time</option><option value="now">Open now</option><option value="later">Starts later</option></select></label>'}
+  ${admin?'':'<label>Sort by<select id="pickup-order"><option value="">Newest first</option><option value="deadline">Closing soonest</option></select></label>'}
   <div class="actions"><button class="primary">Search</button><button type="reset">Clear filters</button></div></form>
-  <h2 id="total"></h2><div class="map" id="map" hidden></div><div id="results" class="cards"></div>`
+  <h2 id="total" aria-live="polite" aria-atomic="true"></h2><div class="map" id="map" hidden></div><div id="results" class="cards"></div>`
   if(!admin) {
     const links=element('div','','actions')
     links.append(link(claims?'#list':'#claims',claims?'Browse donations':'My claims ('+mine.length+')'))
@@ -229,14 +232,22 @@ export function directory({rows,profile,client,route,result,message,format,eleme
   }
   function draw(){
     const criteria=[...new FormData(filters)]
-    const matches=rows.filter(r=>(admin||Date.parse(r.collection_end)>Date.now())&&criteria.every(([k,v])=>String(r[k]??'').toLowerCase().includes(v.toLowerCase().trim())))
-    $('#total').textContent=matches.length?matches.length+' listing(s)':'No matching donations.'
+    const now = Date.now()
+    const pickup = filters.querySelector('#pickup-time')?.value
+    const filtered=rows.filter(r=>(admin||matchesPickup(r,pickup,now))&&criteria.every(([k,v])=>String(r[k]??'').toLowerCase().includes(v.toLowerCase().trim())))
+    const matches = orderPickups(filtered, filters.querySelector('#pickup-order')?.value)
+    const summary = matches.length
+      ? matches.length + (matches.length === 1 ? ' listing' : ' listings')
+      : 'No matching donations.'
     $('#results').replaceChildren()
     clearMap()
     const pins=matches.filter(pin)
     $('#map').hidden=!mapped||!pins.length
+    const mapSummary = mapped && matches.length
+      ? ' · ' + pins.length + ' pinned.' + (pins.length < matches.length ? ' Open details for unpinned addresses.' : '')
+      : ''
+    $('#total').textContent = summary + mapSummary
     if(mapped){
-      $('#total').textContent+=' · '+pins.length+' pinned. Use details for unpinned addresses.'
       if(pins.length){
         const m=baseMap('map')
         m.fitBounds(pins.map(r=>[r.latitude,r.longitude]),{maxZoom:15,padding:[25,25]})
