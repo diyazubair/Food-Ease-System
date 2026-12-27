@@ -1,4 +1,4 @@
-import { matchesPickup } from './pickup.js'
+import { matchesPickup, orderPickups } from './pickup.js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 
@@ -212,6 +212,7 @@ export function directory({rows,profile,client,route,result,message,format,eleme
   <label>Dietary information<input name="dietary_info" type="search"></label>
   ${admin?'<label>Review status<select name="review"><option value="">All</option><option>pending</option><option>approved</option><option>flagged</option><option>restricted</option><option>removed</option></select></label>':''}
   ${admin?'':'<label>Pickup time<select id="pickup-time"><option value="">Any time</option><option value="now">Open now</option><option value="later">Starts later</option></select></label>'}
+  ${admin?'':'<label>Sort by<select id="pickup-order"><option value="">Newest first</option><option value="deadline">Closing soonest</option></select></label>'}
   <div class="actions"><button class="primary">Search</button><button type="reset">Clear filters</button></div></form>
   <h2 id="total"></h2><div class="map" id="map" hidden></div><div id="results" class="cards"></div>`
   if(!admin) {
@@ -233,7 +234,8 @@ export function directory({rows,profile,client,route,result,message,format,eleme
     const criteria=[...new FormData(filters)]
     const now = Date.now()
     const pickup = filters.querySelector('#pickup-time')?.value
-    const matches=rows.filter(r=>(admin||matchesPickup(r,pickup,now))&&criteria.every(([k,v])=>String(r[k]??'').toLowerCase().includes(v.toLowerCase().trim())))
+    const filtered=rows.filter(r=>(admin||matchesPickup(r,pickup,now))&&criteria.every(([k,v])=>String(r[k]??'').toLowerCase().includes(v.toLowerCase().trim())))
+    const matches = orderPickups(filtered, filters.querySelector('#pickup-order')?.value)
     $('#total').textContent=matches.length?matches.length+' listing(s)':'No matching donations.'
     $('#results').replaceChildren()
     clearMap()

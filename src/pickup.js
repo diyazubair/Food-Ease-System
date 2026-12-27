@@ -5,3 +5,8 @@ export function matchesPickup(row, windowFilter, now) {
   const start = Date.parse(row.collection_start)
   return windowFilter === 'now' ? start <= now : start > now
 }
+
+export function orderPickups(matches, order) {
+  if (order !== 'deadline') return matches
+  return [...matches].sort((a,b) => Date.parse(a.collection_end) - Date.parse(b.collection_end))
+}
