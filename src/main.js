@@ -196,6 +196,7 @@ async function route() {
       }
       picker(form)
       form.dataset.id = row?.id || ''
+      form.dataset.version = row?.version ?? ''
       $('#editor h1').textContent = edit?'Edit food listing':'Create a food listing'
       $('#editor p').textContent = edit?'Make changes to your donation details or availability.':'Share accurate details so beneficiaries know what is available and when to collect it.'
       $('#listing button').textContent = edit?'Save changes':'Publish donation'
@@ -234,8 +235,12 @@ async function save(id,values,success,expectedVersion) {
     const request = !id ? table.insert(values) :
       (values ? table.update(values) : table.delete()).eq('id',id).eq('donor_id',user.id)
     if (expectedVersion != null) request.eq('version',expectedVersion)
-    result(await request.select('id').single())
+    const saved = result(await request.select('id').maybeSingle())
     if (token !== revision) return
+    if (!saved) {
+      message('This listing changed or is unavailable. Reopen it from My listings before retrying.',true)
+      return
+    }
     notice = success
     if (location.hash === '#list') await route()
     else location.hash = 'list'
@@ -278,7 +283,8 @@ form.onsubmit = event => {
   if (best_before && best_before < end) form.elements.best_before.setCustomValidity('Best before must cover the collection window.')
   if (!form.reportValidity()) return
   const id = form.dataset.id
-  save(id,values,id?'Changes saved.':'Donation submitted for review.')
+  const expected = id && form.dataset.version ? Number(form.dataset.version) : null
+  save(id,values,id?'Changes saved.':'Donation submitted for review.',expected)
 }
 
 $('#signin').onsubmit = async event => {
