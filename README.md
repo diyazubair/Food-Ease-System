@@ -190,6 +190,7 @@ The browser tests use sample records. Live email confirmation, cross-account per
 | Resource | Coverage |
 | :--- | :--- |
 | [Figma prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) | Original screen designs and interactions |
+| [Jira project](https://nissabhaider.atlassian.net/jira/software/projects/KAN/list) | Epics, user stories, subtasks and progress on the shared Kanban project |
 | [User guide](docs/guide.md) | Donor, beneficiary and administrator workflows |
 | [Developer guide](docs/development.md) | Environment configuration, database setup and local development |
 | [Test record](docs/testing.md) | Reproducible checks, test conditions and live acceptance criteria |
