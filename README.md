@@ -189,6 +189,7 @@ The browser tests use sample records. Live email confirmation, cross-account per
 
 | Resource | Coverage |
 | :--- | :--- |
+| [Live website](https://diyazubair.github.io/Food-Ease-System/) | Open the deployed Food-Ease application |
 | [Figma prototype](https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX) | Original screen designs and interactions |
 | [Jira project](https://nissabhaider.atlassian.net/jira/software/projects/KAN/list) | Epics, user stories, subtasks and progress on the shared Kanban project |
 | [Slack workspace](https://foodeasesystem.slack.com) | Team discussions, task coordination and project updates |
@@ -201,6 +202,7 @@ The browser tests use sample records. Live email confirmation, cross-account per
 
 | Platform | URL |
 | :--- | :--- |
+| Live website | `https://diyazubair.github.io/Food-Ease-System/` |
 | Figma | `https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX` |
 | Jira | `https://nissabhaider.atlassian.net/jira/software/projects/KAN/list` |
 | Slack | `https://foodeasesystem.slack.com` |
