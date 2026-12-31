@@ -197,13 +197,3 @@ The browser tests use sample records. Live email confirmation, cross-account per
 | [User guide](docs/guide.md) | Donor, beneficiary and administrator workflows |
 | [Developer guide](docs/development.md) | Environment configuration, database setup and local development |
 | [Test record](docs/testing.md) | Reproducible checks, test conditions and live acceptance criteria |
-
-### Project links for copying
-
-| Platform | URL |
-| :--- | :--- |
-| Live website | `https://diyazubair.github.io/Food-Ease-System/` |
-| Figma | `https://www.figma.com/design/eYCvJwxAJwWH7NYWuYXXHX` |
-| Jira | `https://nissabhaider.atlassian.net/jira/software/projects/KAN/list` |
-| Slack | `https://foodeasesystem.slack.com` |
-| Supabase | `https://supabase.com/dashboard/project/yrsifezuwrsymjtaqwqz` |
